@@ -16,13 +16,15 @@ def validate_member(spec):
         raise ValueError('成员需要device_id/dynamics/control/sensors/state，禁止未知字段')
     identifier(spec['device_id'])
     if not isinstance(spec['dynamics'], dict) or set(spec['dynamics'])-{'hover_position_m','mass_scale','position_gain_scale','sim_rate_hz'}:
-        raise ValueError('仅允许独立设置初始位置、质量比例及位置增益')
+        raise ValueError('仅允许设置初始位置、仿真步频及默认机型兼容字段')
     rate=spec['dynamics'].get('sim_rate_hz',100)
     if type(rate) is not int or not 50<=rate<=500: raise ValueError('成员sim_rate_hz必须为50至500的整数')
     for key in ('mass_scale','position_gain_scale'):
         value = spec['dynamics'].get(key, 1.)
-        if type(value) not in (int,float) or not math.isfinite(value) or not .5 <= value <= 1.5:
-            raise ValueError(key+'范围为0.5至1.5')
+        # 2026-11-29：实机参数尚未确认，运行服务固定沿用单机默认模型。
+        # 保留旧字段但只接受1，既兼容现有报文，也防止注册接口绕过待评审机型策略。
+        if type(value) not in (int,float) or value != 1.0:
+            raise ValueError(key+'当前固定为1.0；机型参数与控制器调参仍待评审')
     pos = spec['dynamics'].get('hover_position_m', [0,0,1])
     if not isinstance(pos,list) or len(pos)!=3 or any(type(v) not in (float,int) or not math.isfinite(v) or abs(v)>1000 for v in pos) or not .3<=pos[2]<=10:
         raise ValueError('初始位置必须有效，高度0.3至10米')
@@ -61,6 +63,9 @@ class ManagedMember(SimulationService):
         directory.mkdir(parents=True, exist_ok=True)
         cfg = json.loads((Path(__file__).parent/'core/lab_config.json').read_text(encoding='utf-8'))
         cfg.update(spec['dynamics'])
+        # 离线实验文件中的缩放设置不应改变已确认的服务运行机型。
+        cfg['mass_scale'] = 1.0
+        cfg['position_gain_scale'] = 1.0
         cfg_path = directory/'dynamics.json'
         cfg_path.write_text(json.dumps(cfg), encoding='utf-8')
         core = SimulationCore(cfg_path)

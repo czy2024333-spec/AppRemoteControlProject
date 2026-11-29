@@ -44,7 +44,7 @@
           0,
           1
         ],
-        "mass_scale": 1.1,
+        "mass_scale": 1.0,
         "sim_rate_hz": 50
       },
       "control": {
@@ -69,7 +69,7 @@
           2,
           1.5
         ],
-        "mass_scale": 0.9,
+        "mass_scale": 1.0,
         "sim_rate_hz": 50
       },
       "control": {
@@ -91,7 +91,11 @@
     "enabled": false,
     "rate_hz": 20,
     "noise_std_m": 0.8,
-    "drift_m_per_s": [0.02, 0.0, 0.0],
+    "drift_m_per_s": [
+      0.02,
+      0.0,
+      0.0
+    ],
     "latency_ms": 80,
     "loss_probability": 0.0,
     "stale_after_ms": 500

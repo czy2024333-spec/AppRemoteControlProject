@@ -1,5 +1,10 @@
 # 后端工程 · v0.9.0
 
+2026-11-29 默认机型运行范围：沿用 RotorPy 3.0.0 官方 Crazyflie 模型，三机使用同一物理参数，只保留实例、位置、控制和传感器条件的独立性。成员 mass_scale 与 position_gain_scale 固定为 1.0。
+
+[最新后端进度、已具备功能与缺口](../docs/reviews/后端进度对齐与功能清单_20261129.md)。质量/惯量/负载编辑、航点任务和新的调度保护策略仍保留评审，不在本轮运行版启用。历史评审代码另有快照，原参数文件不会加载到该运行版。
+
+
 负责人 A 的当前 Python 后端。对应的前端代码和协作说明可从仓库读取。[Android 前端](https://github.com/czy2024333-spec/AppRemoteControlProject/tree/4dd149a6bd6b541fe7b5b16292180688affc4735/VrxFusionRemote) · [协作说明](https://github.com/czy2024333-spec/AppRemoteControlProject/blob/4dd149a6bd6b541fe7b5b16292180688affc4735/docs/README.md)
 
 ## 先运行这一个入口

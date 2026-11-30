@@ -299,9 +299,11 @@ internal fun HudHost(
                         HudAltitudeBand(model, side(!attitudeOnLeft, layout.bandWidth, altitudeInset))
                     }
                     val blockLabel=control.blockReason?.shortLabel()
-                    StickPad("升降 / 转向",control.inputEnabled,blockLabel,display.joystickOpacity,onLeft,onLeftTouch,
+                    StickPad("升降 / 转向",StickAxis.YAW,StickAxis.VERTICAL,
+                        control.inputEnabled,blockLabel,display.joystickOpacity,onLeft,onLeftTouch,
                         Modifier.align(Alignment.BottomStart).width(layout.stickWidth).height(stickHeight).testTag("left-stick-panel"))
-                    StickPad("前后 / 左右",control.inputEnabled,blockLabel,display.joystickOpacity,onRight,onRightTouch,
+                    StickPad("前后 / 左右",StickAxis.LATERAL,StickAxis.FORWARD,
+                        control.inputEnabled,blockLabel,display.joystickOpacity,onRight,onRightTouch,
                         Modifier.align(Alignment.BottomEnd).width(layout.stickWidth).height(stickHeight).testTag("right-stick-panel"))
                 }
             }

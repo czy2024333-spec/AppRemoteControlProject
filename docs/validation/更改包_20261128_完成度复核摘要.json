@@ -1,0 +1,400 @@
+{
+  "review_date": "2026-11-28",
+  "timezone": "Asia/Taipei",
+  "artifact": "更改.zip",
+  "archive_sha256": "23403dcf1d8ba6480b295459f6fdee3821a4f9b18d118cdc843ffb272e953fc8",
+  "baseline_commit": "b61c5d15ec831275ea3e19c9525afe7e89080bfe",
+  "method": "当前后端源文件隔离复制后叠加包内27个后端文件，保留原包字节；未覆盖现有业务代码。",
+  "runtime": {
+    "python": "3.13.14",
+    "rotorpy": "3.0.0"
+  },
+  "scope": {
+    "archive_files": 34,
+    "backend_files": 27,
+    "app_kotlin_files": 6,
+    "ownership_note": 1,
+    "app_build_or_device_test": false
+  },
+  "seven_item_assessment": {
+    "implemented_original_items": 2,
+    "partially_completed": 4,
+    "real_model_calibration_not_completed": 1,
+    "not_a_weighted_project_percentage": true
+  },
+  "tests": {
+    "backend_with_extensions": {
+      "run": 226,
+      "passed": 225,
+      "errors": 1,
+      "error": "CONFIG_SAVE_FAILED in test_independent.IndependentTests.test_full_regular_history_accepts_fresh_stop_protect_and_disconnect",
+      "elapsed_s": 74.944
+    },
+    "config_save_focused_rerun": {
+      "run": 1,
+      "passed": 1,
+      "elapsed_s": 11.98,
+      "does_not_replace_full_suite_result": true
+    },
+    "extensions_focused": {
+      "run": 15,
+      "passed": 15,
+      "already_included_in_backend_count": true
+    },
+    "dynamics": {
+      "run": 27,
+      "passed": 26,
+      "skipped": 1,
+      "skip_reason": "保存的历史实验产物检查按原条件跳过"
+    },
+    "rotorpy_consistency_script": {
+      "checks": 8,
+      "passed": 8,
+      "scope": "参数进入对象及指定悬停工况，不代表完整物理标定"
+    },
+    "provided_live_script": {
+      "exit_code": 1,
+      "task_takeoff": "COMPLETED",
+      "task_land": "LANDED",
+      "params_version": 2,
+      "failure": "首次 GNSS 样本尚未可用，原脚本未有界等待"
+    },
+    "initial_network_block": {
+      "error": "WinError 10013",
+      "initial_backend_attempt_timeout_s": 300,
+      "network_permission_granted_then_retested": true,
+      "not_counted_as_code_defects": true
+    }
+  },
+  "probe_results": {
+    "diagonal_inertia_only": {
+      "Izz_before": 2.89e-05,
+      "Izz_after": 3.0345e-05,
+      "motor_constants_unchanged": true
+    },
+    "off_diagonal_only_api": {
+      "version": 2,
+      "reported_Ixy": 1e-06,
+      "model_Ixy": 0.0,
+      "vehicle_Ixy": 0.0
+    },
+    "hover_speed_only_api": {
+      "version": 2,
+      "reported_hover_rad_s": 1500.0,
+      "expected_k_eta": 3.27e-08,
+      "before_k_eta": 2.3e-08,
+      "model_k_eta": 2.3e-08
+    },
+    "task_stop": {
+      "mode_after_stop": "HOLD",
+      "task_after_stop": "ACTIVE",
+      "mode_after_tick": "ACTIVE",
+      "task_after_tick": "ACTIVE"
+    },
+    "task_stale_session": {
+      "injected_heartbeat_age_s": 10.0,
+      "selected_source": null,
+      "owner": null,
+      "mode": "ACTIVE",
+      "task_status": "ACTIVE",
+      "protection_reason": null
+    },
+    "task_first_step_acceleration": {
+      "dt_s": 0.01,
+      "reference_vz_m_s": 0.5,
+      "allowed_first_step_delta_m_s": 0.005
+    },
+    "landed_semantics": {
+      "status": "LANDED",
+      "mode": "HOLD",
+      "z_m": 0.3692661606183611,
+      "vz_m_s": -0.045026666321227496,
+      "rotor_speeds_rad_s": [
+        1796.1112710913965,
+        1796.1112710913965,
+        1796.1112710913965,
+        1796.1112710913965
+      ],
+      "simulation_time_s": 2.69
+    },
+    "combined_center_of_mass_inertia": {
+      "dry_mass_kg": 0.03,
+      "payload_mass_kg": 0.02,
+      "mount_offset_m": [
+        0.1,
+        0.05,
+        0.0
+      ],
+      "model_Izz": 0.0001189,
+      "expected_combined_Izz": 0.0001789,
+      "missing_dry_body_parallel_axis_term": 6.000000000000001e-05
+    },
+    "gnss_heading_90": {
+      "heading_definition": "x 轴相对正北顺时针 90 度，应指东",
+      "home_longitude_deg": 113.2644,
+      "forward_100m_longitude_deg": 113.2634236752644,
+      "actual_direction": "WEST"
+    },
+    "gnss_offline_validity": {
+      "online": false,
+      "state_age_ms": 5000.0,
+      "gnss_validity": "VALID",
+      "gnss_capability": false
+    },
+    "doctor_misses_start_altitude": {
+      "initial_altitude_m": 1.0,
+      "saved_altitude_range_m": [
+        2.0,
+        3.0
+      ],
+      "doctor_ok": true
+    },
+    "profile_coupling_field": {
+      "input_inertia_Ixy": 0.001,
+      "generated_Ixy": 0.0
+    }
+  },
+  "extra_checks": {
+    "replay_version": {
+      "state_version": 1,
+      "sample_version": 1,
+      "legacy_field_absent": true
+    },
+    "task_effective_limits": {
+      "effective_vertical_limit_m_s": 0.1,
+      "task_reference_vz_m_s": 0.5
+    },
+    "full_doctor": {
+      "check_items": [
+        [
+          "python_runtime",
+          true
+        ],
+        [
+          "short_sleep",
+          true
+        ],
+        [
+          "numpy",
+          true
+        ],
+        [
+          "scipy",
+          true
+        ],
+        [
+          "rotorpy",
+          true
+        ],
+        [
+          "configuration",
+          true
+        ],
+        [
+          "dynamics_params",
+          true
+        ]
+      ],
+      "healthy": true
+    },
+    "shipped_contracts": {
+      "openapi_independent.json": {
+        "task_route_present": false,
+        "Ixy_present": false,
+        "hover_speed_present": false,
+        "mount_offset_present": false
+      },
+      "openapi_unified.json": {
+        "task_route_present": false,
+        "Ixy_present": false,
+        "hover_speed_present": false,
+        "mount_offset_present": false
+      }
+    },
+    "default_check_entry_includes_extensions": false
+  },
+  "gnss_startup_wait": {
+    "bounded_wait_s": 2.0,
+    "received_valid": true,
+    "observations": [
+      {
+        "elapsed_ms": 1.4,
+        "http_status": 200,
+        "gnss": {
+          "value": null,
+          "source": "UNKNOWN",
+          "validity": "NOT_CONNECTED"
+        }
+      },
+      {
+        "elapsed_ms": 55.8,
+        "http_status": 200,
+        "gnss": {
+          "value": {
+            "latitude_deg": 23.129099353882506,
+            "longitude_deg": 113.2643945527759,
+            "altitude_m": 0.17123961448669434
+          },
+          "source": "SIM_GNSS",
+          "validity": "VALID",
+          "unit": "deg"
+        }
+      }
+    ]
+  },
+  "backend_file_manifest": [
+    {
+      "path": "app_server.py",
+      "status": "MODIFIED",
+      "sha256": "5f815271d6618ab2a0e6211f91c05e8880aa19a2a8f66d0511771fc6dc7e8332"
+    },
+    {
+      "path": "build_unified_contract.py",
+      "status": "MODIFIED",
+      "sha256": "7dad5316abb55992cdb2cbee1a8080cc5d681aacb71a98b9c9e92e3e1b1638c2"
+    },
+    {
+      "path": "cluster_config_gnss.json",
+      "status": "ADDED",
+      "sha256": "8d7a5b8dbf11ced4d3013d49d174ecb5d845c990f533247346437339b3f5a875"
+    },
+    {
+      "path": "cluster_manager.py",
+      "status": "MODIFIED",
+      "sha256": "65bf27dccbd2a7b3d1fd2a1bff0de9be2411a0bdac191f0d47daeadf8863d358"
+    },
+    {
+      "path": "cluster_member.py",
+      "status": "MODIFIED",
+      "sha256": "f9e3e5f763845a3402ac3976894dce25a67676814c3de54c52c402fb656e272b"
+    },
+    {
+      "path": "core/run_lab.py",
+      "status": "MODIFIED",
+      "sha256": "36780a11b9769a675a3736ca37654a1f5e0b641cf66f55f91e5ab4a356654752"
+    },
+    {
+      "path": "core/simulation_core.py",
+      "status": "MODIFIED",
+      "sha256": "9729737ebf5a06892769b2873122aa0753b027eefc454be41ca0d8e300988dd1"
+    },
+    {
+      "path": "dynamics_params.py",
+      "status": "MODIFIED",
+      "sha256": "6a03a02c65f64dd4f0e21bf4db960580c165b69907377a642063d3cfd338a27c"
+    },
+    {
+      "path": "geodesy.py",
+      "status": "ADDED",
+      "sha256": "db3e39bdef1fcc7b3cebf9d84ecf1f3649b26b1e0b8a45140771f6fe2569cc79"
+    },
+    {
+      "path": "gnss.py",
+      "status": "MODIFIED",
+      "sha256": "70a803af2ffec0a62d8135a77244808a6a8931f59726071aaff2cf8cb8040b2c"
+    },
+    {
+      "path": "profile_calibrate.py",
+      "status": "ADDED",
+      "sha256": "c5a66a097d35ff58b8f792f1b71f64aa0372e062b958abdecaf247cc42c4e5a1"
+    },
+    {
+      "path": "profiles/calibrated_params.json",
+      "status": "ADDED",
+      "sha256": "30dbe18fc28dacf56edf90de8f87f4525faf9facdfb587437427308892aa52e3"
+    },
+    {
+      "path": "profiles/example_profile.json",
+      "status": "ADDED",
+      "sha256": "fc97be52692392c370576749062efb42655abfe853c264627ac277bd9996f8f6"
+    },
+    {
+      "path": "profiles/README.md",
+      "status": "ADDED",
+      "sha256": "138048b9164f321acc3460bfe4b1fc090f69d8c455807c8df5edcfc5cd9d3020"
+    },
+    {
+      "path": "RotorPy模型一致性核对_20261127.md",
+      "status": "ADDED",
+      "sha256": "2154bf847ab62b7b648fdc0793bfb1898400a70639f63e3a7a14d6d92852f77e"
+    },
+    {
+      "path": "run_backend.py",
+      "status": "MODIFIED",
+      "sha256": "afec7c457e1797f2f30268865018d40d220b28117941cc3f8e90d045a99d4aab"
+    },
+    {
+      "path": "state_replay.py",
+      "status": "MODIFIED",
+      "sha256": "ef28ffb87760783ce8a30a1de41fcb5bdf0a8ed874ce811506b85af9a96b7ed0"
+    },
+    {
+      "path": "test_extensions.py",
+      "status": "ADDED",
+      "sha256": "cc6fc624b41c6076853bdc33771cf8a8ab33431989ce3ef6a60aa7f35b844d55"
+    },
+    {
+      "path": "test_gnss.py",
+      "status": "MODIFIED",
+      "sha256": "9fdba9b2f1645aaac8154681e9a2812cc37136e856007127bcb5d5370ddd64fd"
+    },
+    {
+      "path": "test_params_api.py",
+      "status": "MODIFIED",
+      "sha256": "d222e14bad43bdc3f898eb5af221a1c985d16a375518b82cc8292c9151be0a40"
+    },
+    {
+      "path": "test_state_replay.py",
+      "status": "MODIFIED",
+      "sha256": "48d32d396f17c94084f67767efc9b73d26bf5d9e819c2e42b5999e5a6198124c"
+    },
+    {
+      "path": "test_unified.py",
+      "status": "MODIFIED",
+      "sha256": "f88b0547b12a5eb0ece4623dd516878c27da9f6f1362105f4eac08ed17b888e2"
+    },
+    {
+      "path": "unified_contract.py",
+      "status": "MODIFIED",
+      "sha256": "baa816067318513e5370fca6c9144cd9220bc0264c2c3c5d29d19c77ac8cad4d"
+    },
+    {
+      "path": "verify_extensions_live.py",
+      "status": "ADDED",
+      "sha256": "68b7445b3c6b61176bcf49ab7e8dfa2729264c57905479c575a9e997fa17341f"
+    },
+    {
+      "path": "verify_rotorpy_consistency.py",
+      "status": "ADDED",
+      "sha256": "0de9a2049723520779e34b1151e8fab740329323c097ff1d7a2b245f0755bdba"
+    },
+    {
+      "path": "动力学参数修改方向.md",
+      "status": "MODIFIED",
+      "sha256": "75f88b83efacb401342b6daf77f93ed1f13544d34eb2ea7324d9978509096d55"
+    },
+    {
+      "path": "文档待办与RotorPy合规复核_20261127.md",
+      "status": "ADDED",
+      "sha256": "d06235842b7837074a83c68b98a525a0bdf071928d2120e99557bb710cc5e3d6"
+    }
+  ],
+  "evidence_sha256": {
+    "backend-network-granted.txt": "c7c304cea25d37facb43a8c2b78051831e8cb80a080258615c32379c6a195a97",
+    "config-save-focused.txt": "c393411e74c10f594a080fa72b57d69ffa6fa915fbc80188cd9ac27a0c07288d",
+    "extensions-focused.txt": "9bffe47ede3fd0243d4f2a382a4b7a772f56af53057426166e971fe979a85236",
+    "dynamics.txt": "0089599e0fc88aed2f9b55facb416a52d92ff62fe29d95ede52e410a0ab0f838",
+    "rotorpy-consistency.txt": "06c6b2d7af0f0d303fc5efb2052e010120c60a464bcc018fde5254a8cc18f4e9",
+    "extensions-live.txt": "06286577a4fde195b3ed018cde5ce7e07eb90997dfabbac36ac09c66922827e9",
+    "gnss-startup-wait.json": "0eb6c97abebe908add06d62a948661127a1fb478f670944c154353716fcae3be",
+    "completion-probes.json": "f058adee8b95c1804d5af5a6884f0dd2053c930ebe57dd42ac6c684f4a9d5d80",
+    "extra-checks.json": "8d789d518530dea3171fada66bedaeeb2a87b7d0456ce4a8915a26532ff7d4b2"
+  },
+  "remaining_acceptance": [
+    "真实机型资料和物理标定",
+    "任务停止/失联/控制权的完整联动",
+    "航点及暂停继续取消链路",
+    "任务期间三机并发负载",
+    "APP构建与实际手机/UE联调"
+  ]
+}

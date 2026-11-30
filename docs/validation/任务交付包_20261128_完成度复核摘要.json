@@ -1,0 +1,301 @@
+{
+  "review_date": "2026-11-28",
+  "timezone": "Asia/Taipei",
+  "archive": "任务交付_起降返航航点_20261125.zip",
+  "archive_sha256": "df61aab59f17763289a574a3e34899e87e3866247e2dc093dd4f54bd1a805f8a",
+  "scope": {
+    "files": 16,
+    "backend_files": 14,
+    "app_model_files": 1,
+    "explanation_files": 1
+  },
+  "baseline_commit": "b61c5d15ec831275ea3e19c9525afe7e89080bfe",
+  "runtime": {
+    "python": "3.13.14",
+    "rotorpy": "3.0.0"
+  },
+  "assessment": "单机任务模块覆盖较完整，当前三机后端整合尚未完成；需增量移植并修正权限边界。",
+  "task_tests": {
+    "run": 31,
+    "passed": 31,
+    "elapsed_s": 5.491,
+    "groups": {
+      "MachineLogicTests": 17,
+      "ServiceTaskIntegrationTests": 14
+    },
+    "service_group_uses_submit_not_http": true
+  },
+  "probes": {
+    "stop_remains_cancelled": {
+      "after_stop_task": "CANCELLED",
+      "after_20_ticks_task": "CANCELLED",
+      "after_20_ticks_mode": "HOLD"
+    },
+    "stale_session_pauses_and_protects": {
+      "task": "PAUSED",
+      "mode": "PROTECTED",
+      "protection_reason": "CONTROL_LOST"
+    },
+    "unselected_input_changes_task": {
+      "before_task": "RUNNING",
+      "request_error": {
+        "status": 409,
+        "code": "SOURCE_NOT_SELECTED"
+      },
+      "after_task": "PAUSED",
+      "selected_source": "app",
+      "core_mode": "ACTIVE"
+    },
+    "ring_resumes_app_task": {
+      "before_task": "PAUSED",
+      "request_error": null,
+      "after_task": "RUNNING",
+      "selected_source": "ring",
+      "task_original_source": "app",
+      "ring_has_operator_capability": false
+    },
+    "takeoff_from_existing_airborne_hover": {
+      "initial_z_m": 1.0,
+      "target_z_m": 2.0,
+      "accepted_task": "RUNNING"
+    },
+    "real_core_task_chain": {
+      "note": "手动调用真实服务 tick 推进仿真，持续注入有效心跳；没有启动 HTTP 或实时调度线程。",
+      "tasks": [
+        {
+          "path": "/api/land",
+          "ticks": 339,
+          "task_status": "COMPLETED",
+          "failure_reason": null,
+          "mode": "HOLD",
+          "position_m": [
+            0.0,
+            0.0,
+            0.39418682110340075
+          ],
+          "speed_m_s": 0.014331068902082498
+        },
+        {
+          "path": "/api/takeoff",
+          "ticks": 328,
+          "task_status": "COMPLETED",
+          "failure_reason": null,
+          "mode": "HOLD",
+          "position_m": [
+            0.0,
+            0.0,
+            0.9556766699878224
+          ],
+          "speed_m_s": 0.014386033403652774
+        },
+        {
+          "path": "/api/waypoint",
+          "ticks": 712,
+          "task_status": "COMPLETED",
+          "failure_reason": null,
+          "mode": "HOLD",
+          "position_m": [
+            0.4990861200273769,
+            0.482932841209023,
+            0.9999147762123193
+          ],
+          "speed_m_s": 0.00575834969133046
+        },
+        {
+          "path": "/api/return-home",
+          "ticks": 386,
+          "task_status": "COMPLETED",
+          "failure_reason": null,
+          "mode": "HOLD",
+          "position_m": [
+            0.015278663532309276,
+            0.014778797152860417,
+            1.000074460057083
+          ],
+          "speed_m_s": 0.011245236628797384
+        }
+      ],
+      "task_events": [
+        "CONTROL_TRANSITION",
+        "TASK_STARTED",
+        "TASK_COMPLETED",
+        "TASK_STARTED",
+        "TASK_COMPLETED",
+        "TASK_STARTED",
+        "TASK_COMPLETED",
+        "TASK_STARTED",
+        "TASK_COMPLETED"
+      ]
+    },
+    "member_routes": {
+      "missing": [
+        "/api/land",
+        "/api/return-home",
+        "/api/takeoff",
+        "/api/task/cancel",
+        "/api/task/pause",
+        "/api/task/reset",
+        "/api/task/resume",
+        "/api/waypoint"
+      ],
+      "existing_params_path_retained_in_member_allowlist": true
+    },
+    "isolation_script_percentile_formula": {
+      "example_samples_ms": [
+        1.0,
+        5.0,
+        100.0
+      ],
+      "script_p95_ms": 5.0,
+      "nearest_rank_p95_ms": 100.0,
+      "script_request_count": 3
+    }
+  },
+  "voice_probe": {
+    "low_confidence_command_status": "IGNORED",
+    "before_confirmation": {
+      "command_status": "WAITING_CONFIRMATION",
+      "task_status": "IDLE",
+      "mode": "HOLD"
+    },
+    "after_confirmation": {
+      "task_status": "RUNNING",
+      "task_type": "land",
+      "task_source": "voice"
+    },
+    "task_started_events": 1
+  },
+  "compatibility": {
+    "original_isolation_script": "在当前基线叠加后于 IndependentFleet 初始化失败，尚未进入联网测量",
+    "error": "TypeError: SimulationService.__init__() got an unexpected keyword argument 'dynamics_params_path'",
+    "existing_parameter_test": "test_params_api.ParamsApiTests.test_edit_bumps_version_applies_limits_and_physics 同样失败",
+    "contract_diff": {
+      "openapi_independent.json": {
+        "removed_paths": [
+          "/api/devices/{device_id}/params",
+          "/api/v1/devices/{device_id}/params"
+        ],
+        "added_paths": [
+          "/api/v1/devices/{device_id}/land",
+          "/api/v1/devices/{device_id}/return-home",
+          "/api/v1/devices/{device_id}/takeoff",
+          "/api/v1/devices/{device_id}/task/cancel",
+          "/api/v1/devices/{device_id}/task/pause",
+          "/api/v1/devices/{device_id}/task/reset",
+          "/api/v1/devices/{device_id}/task/resume",
+          "/api/v1/devices/{device_id}/waypoint"
+        ],
+        "task_schema": false,
+        "new_params_fields_retained": false
+      },
+      "openapi_unified.json": {
+        "removed_paths": [],
+        "added_paths": [],
+        "task_schema": true,
+        "new_params_fields_retained": false
+      }
+    }
+  },
+  "unverified_claims": [
+    "文档所称全量backend220项通过",
+    "文档所称动力学通过数",
+    "三机回执P95为3.85ms",
+    "SSE客户端实收与APP刷新",
+    "手机/MuMu/UE实际联调"
+  ],
+  "review_method": "原始字节叠加隔离基线；任务专项和独立服务/仿真核心探针。未覆盖当前业务代码，未把代码层检查当作实机验收。",
+  "backend_manifest": [
+    {
+      "path": "acceptance_report.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "aa1d4ff388fda38d8bfe0bb18d4359e9ff480c06c8485df37c201b04bc31f781"
+    },
+    {
+      "path": "app_server.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "21f7d08900ce71756c30117efe868d953b5008116fcbd1af23bf07a0285902d7"
+    },
+    {
+      "path": "build_unified_contract.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "382c49f910f78410b47ee0cdba2719f5450885ac94dd77079b992a1d68abd263"
+    },
+    {
+      "path": "flight_tasks.py",
+      "current_baseline": "ADDED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "150c4fa4b3622190e2d0bf73eadc3a2e5b62552e8c325fa42f1f50e0f2a41547"
+    },
+    {
+      "path": "openapi_independent.json",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "d3682c855565ac97c7458155b4406a1bbc1f7f1f3a0179b13d1ecba137f168e6"
+    },
+    {
+      "path": "openapi_unified.json",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "99f406b17e62d8894a402e78e0e12a5bfe3b879b803e8f84145d56415f59bdbc"
+    },
+    {
+      "path": "run_checks.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "da0db6b627dc6be8ec0d42a779a117216843d7a6cc8d57ef93803e93a5f30ab9"
+    },
+    {
+      "path": "state_replay.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "1910dd9d47b96ec0ab86327cc4807266c6368a5f8852b52b7b185ea62fffe320"
+    },
+    {
+      "path": "test_flight_tasks.py",
+      "current_baseline": "ADDED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "2e7a3f8194b837ddba2ce1106821e16c806bd6576c8ef1ea2733831a7d6361c0"
+    },
+    {
+      "path": "test_state_replay.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "4921af44a8d35c5d912b0d7730cd1acc32064b7c5d6eb8d04b7efa5bacf79a05"
+    },
+    {
+      "path": "test_unified.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "7d24fcc43992c5e8b91a4cb442f3d90cc7e296361f9d56c16412ab25eb3ac57c"
+    },
+    {
+      "path": "unified_contract.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "f60f0bd8e6dd32ac2d72f88180935a829dea600daac259a216f120545f95b1ca"
+    },
+    {
+      "path": "unified_server.py",
+      "current_baseline": "MODIFIED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "45f55ff70175c5ec27638d976dc4606dbc5600deea6404a68bbd7a9803aaf6e7"
+    },
+    {
+      "path": "verify_tasks_isolation.py",
+      "current_baseline": "ADDED",
+      "previous_changes_bundle": "DIFFERENT",
+      "sha256": "11ad1a49e72838052c5717534dc571ec3f70e182a05271790527719393d4bbdf"
+    }
+  ],
+  "evidence_sha256": {
+    "task-tests.txt": "6ff60485044cd4afa3c93aaaa39025a3f2e37835896f0c5baac3e374e7667c74",
+    "original-isolation-script.txt": "7ef83695e0c236d8e08bf7094ab79df8e4491ec9fb325f3af0bad5393c3f2168",
+    "existing-params-regression.txt": "cc5d5e3d942150ac7f2137fd8b7de07a54ae82b0a59d3a301b2c6d1f7da7fd4c",
+    "task-delivery-probes.json": "499328b532849c09bfec6f83d2ab2055e29cf6272cef4599bd10072f24710149",
+    "voice-task-probe.json": "ea74ab39857b5d708144600fa6b05189ce72f67d2ef49a1823af19685baf96c4",
+    "contract-diff.json": "b7d26c781cf41ffe0e18f80252446630dae344a5260b48d5e82d8600353b2940"
+  }
+}

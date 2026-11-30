@@ -1,0 +1,154 @@
+{
+  "review_date": "2026-11-22",
+  "timezone": "Asia/Taipei",
+  "archive_sha256": "385c13424f2801bf9f9a38133a1eb5aeeaa2edd21b94434012c0ae056cf6173f",
+  "baseline_commit": "b61c5d15ec831275ea3e19c9525afe7e89080bfe",
+  "baseline_pr": 6,
+  "scope": "隔离单元测试、服务调用兼容性和独立真实核心探针；未进行 HTTP、三机或手机/UE 联调。",
+  "archive_files": [
+    {
+      "path": "flight_tasks.py",
+      "sha256": "2d1ce2f05d833df181433d744447dbf5d2c16f94536ec7c23eabfa59dd139981"
+    },
+    {
+      "path": "test_flight_tasks.py",
+      "sha256": "5595b4cd48c13d7ae0f7aedfe9a66e97a2057bf45d1d632703ca664e6a7c4b00"
+    },
+    {
+      "path": "test_flight_tasks_service.py",
+      "sha256": "f9462ca1a6cd2e6ecb73580385c18efc62c9487a85e0ad28eadc9e401a69e2fd"
+    },
+    {
+      "path": "说明.md",
+      "sha256": "74981370fbd8282292db10a23b1d208e09bc7526c634d2c81ab3d1c1512139cc"
+    }
+  ],
+  "tests": {
+    "run": 14,
+    "passed": 11,
+    "failures": 1,
+    "errors": 2,
+    "service_tests_unpassed": 3,
+    "service_error_code": "NOT_FOUND",
+    "reason": "包内缺少 app_server.py 等任务接口接线文件。"
+  },
+  "probes": {
+    "diagonal_horizontal_speed": {
+      "accepted": false,
+      "type": "ValueError",
+      "error": "水平合速度超过范围"
+    },
+    "lowered_physical_speed_limit": {
+      "accepted": false,
+      "type": "ValueError",
+      "error": "水平合速度超过范围"
+    },
+    "pause_retains_motion": {
+      "task_state": "PAUSED",
+      "motion": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "core_mode": "ACTIVE",
+      "stop_called": false
+    },
+    "cancel_retains_motion": {
+      "task_state": "CANCELLED",
+      "motion": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "core_mode": "ACTIVE",
+      "stop_called": false
+    },
+    "reset_retains_motion": {
+      "task_state": "IDLE",
+      "motion": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "core_mode": "ACTIVE",
+      "stop_called": false
+    },
+    "fail_retains_motion": {
+      "task_state": "FAILED",
+      "motion": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "core_mode": "ACTIVE",
+      "stop_called": false
+    },
+    "stop_then_task_tick": {
+      "mode_after_stop": "HOLD",
+      "mode_after_task_tick": "ACTIVE",
+      "task_state": "RUNNING"
+    },
+    "land_with_existing_dynamics": {
+      "steps": 188,
+      "simulation_time_s": 1.8800000000000001,
+      "task_state": "COMPLETED",
+      "task_reason": "TASK_COMPLETED",
+      "mode": "HOLD",
+      "protection_reason": "STOP",
+      "position_m": [
+        0.0,
+        0.0,
+        0.3459248621826347
+      ],
+      "target_position_m": [
+        0.0,
+        0.0,
+        0.35
+      ],
+      "velocity_m_s": [
+        0.0,
+        0.0,
+        -0.31051544767950273
+      ]
+    },
+    "far_outside_horizontal_geofence_accepted": {
+      "task_type": "WAYPOINT",
+      "state": "RUNNING",
+      "waypoint_count": 1,
+      "input_x_m": 1000.0
+    },
+    "boolean_and_numeric_string_waypoint_accepted": {
+      "waypoints": [
+        [
+          1.0,
+          2.0,
+          1.0
+        ]
+      ]
+    },
+    "start_and_tick_from_active": {
+      "task_state": "RUNNING",
+      "core_mode": "ACTIVE",
+      "motion": [
+        0.5,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "landing_followup": {
+    "completion_z_m": 0.3459248621826347,
+    "completion_vz_m_s": -0.31051544767950273,
+    "minimum_z_after_completion_m": 0.31682606246251066,
+    "first_protection_after_completion": null,
+    "final_z_m": 0.3493396696807654,
+    "final_core_mode": "HOLD",
+    "final_task_state": "COMPLETED"
+  },
+  "integration_status": "未合入业务代码，未上传新的 PR 提交。",
+  "raw_evidence_sha256": {
+    "archive-tests.txt": "c413737480f2848b5b81d345ad99a8b2e57ffa6363d91daa96c917918e9629b0",
+    "landing-followup.json": "4f3355941998f42e84e968404813579b2267cfca014af84e9c0e97e8a305ee7e",
+    "probes.json": "be4d60b6266dd9c56af8d4fae9b62367524985215df54470903e82db5d37b568"
+  }
+}

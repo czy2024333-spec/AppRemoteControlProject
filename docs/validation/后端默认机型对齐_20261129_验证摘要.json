@@ -1,0 +1,478 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Taipei",
+  "base_commit": "2d129c627901d5541493fee2ba8c46d78b020a35",
+  "base_pr": 4,
+  "review_excluded_prs": [
+    6,
+    9
+  ],
+  "user_confirmed_scope": [
+    "待评审不并入运行",
+    "仅RotorPy默认机型",
+    "三机独立实例使用相同物理参数"
+  ],
+  "source_verification": {
+    "base_backend_blob_count": 190,
+    "all_base_blobs_verified": true
+  },
+  "model_policy": {
+    "date": "2026-11-29",
+    "base_pr": 4,
+    "base_commit": "2d129c627901d5541493fee2ba8c46d78b020a35",
+    "model": "RotorPy 3.0.0 default Crazyflie",
+    "policy": "DEFAULT_MODEL_ONLY",
+    "real_aircraft_calibrated": false,
+    "mass_scale": 1.0,
+    "position_gain_scale": 1.0,
+    "motor_noise_std_for_repeatable_simulation": 0.0,
+    "instances": 3,
+    "review_features_enabled": false,
+    "review_prs": [
+      6,
+      9
+    ],
+    "default_physics_sha256": "c1c9b22afb6ab8b81ef1ad717eca449aba8787673c2b0e4d5c1c79497339d371",
+    "default_physics": {
+      "mass": 0.03,
+      "Ixx": 1.43e-05,
+      "Iyy": 1.43e-05,
+      "Izz": 2.89e-05,
+      "Ixy": 0.0,
+      "Iyz": 0.0,
+      "Ixz": 0.0,
+      "num_rotors": 4,
+      "rotor_pos": {
+        "r1": [
+          0.030405591590739998,
+          0.030405591590739998,
+          0.0
+        ],
+        "r2": [
+          0.030405591590739998,
+          -0.030405591590739998,
+          0.0
+        ],
+        "r3": [
+          -0.030405591590739998,
+          -0.030405591590739998,
+          0.0
+        ],
+        "r4": [
+          -0.030405591590739998,
+          0.030405591590739998,
+          0.0
+        ]
+      },
+      "rotor_directions": [
+        1,
+        -1,
+        1,
+        -1
+      ],
+      "rI": [
+        0,
+        0,
+        0
+      ],
+      "c_Dx": 0.0,
+      "c_Dy": 0.0,
+      "c_Dz": 0.0,
+      "k_eta": 2.3e-08,
+      "k_m": 7.8e-10,
+      "k_d": 1.02506e-06,
+      "k_z": 7.553e-07,
+      "k_h": 0.0,
+      "k_flap": 0.0,
+      "tau_m": 0.072,
+      "rotor_speed_min": 0,
+      "rotor_speed_max": 2500,
+      "k_w": 200,
+      "k_v": 10,
+      "kp_att": 310,
+      "kd_att": 57.0
+    }
+  },
+  "tests": {
+    "default_model_focused": {
+      "run": 4,
+      "passed": 4
+    },
+    "backend": {
+      "run": 191,
+      "passed": 190,
+      "errors": 1,
+      "error": "CONFIG_SAVE_FAILED in full-regular-history regression"
+    },
+    "config_save_focused_rerun": {
+      "run": 1,
+      "errors": 1
+    },
+    "config_save_diagnostic": {
+      "passed": false,
+      "io_errors": [
+        {
+          "operation": "replace",
+          "filename": "control.e496269f10e94e7abb4bc4b6e3f218a4.tmp",
+          "errno": 13,
+          "winerror": 5
+        }
+      ],
+      "root_cause": "尚未区分占用、权限或安全软件因素"
+    },
+    "dynamics": {
+      "run": 27,
+      "passed": 26,
+      "skipped": 1,
+      "reason": "test_lab saved-run output check is opt-in and needs previous artifacts"
+    },
+    "pr9_review_only": {
+      "run": 17,
+      "passed": 17,
+      "included_in_runtime": false
+    }
+  },
+  "runtime_live": {
+    "directory_status": 200,
+    "members": [
+      {
+        "device_id": "sim-drone-1",
+        "capabilities": {
+          "motion": true,
+          "takeoff": false,
+          "land": false,
+          "return_home": false,
+          "autonomous_tasks": false,
+          "dynamics_params": false
+        }
+      },
+      {
+        "device_id": "sim-drone-2",
+        "capabilities": {
+          "motion": true,
+          "takeoff": false,
+          "land": false,
+          "return_home": false,
+          "autonomous_tasks": false,
+          "dynamics_params": false
+        }
+      },
+      {
+        "device_id": "sim-drone-3",
+        "capabilities": {
+          "motion": true,
+          "takeoff": false,
+          "land": false,
+          "return_home": false,
+          "autonomous_tasks": false,
+          "dynamics_params": false
+        }
+      }
+    ],
+    "model_masses_kg": {
+      "sim-drone-1": 0.03,
+      "sim-drone-2": 0.03,
+      "sim-drone-3": 0.03
+    },
+    "params_get_status": 404,
+    "waypoint_post_status": 404
+  },
+  "capability_note": "未声明的参数编辑能力按不可用归一化，任务能力为false；参数和任务路由实测404。",
+  "mixed_load": {
+    "passed": true,
+    "duration_s": 30,
+    "online_instances": 3,
+    "controlled_instances": 3,
+    "sensor_enabled_instances": 3,
+    "controls": [
+      {
+        "device_id": "sim-drone-1",
+        "errors": [],
+        "heartbeats": 298,
+        "samples": 595,
+        "p95_ms": 5.7434999998804415,
+        "p99_ms": 7.004800000004252,
+        "p99_9_ms": 7.573900000124922,
+        "max_ms": 7.573900000124922,
+        "server_queue_and_apply_ms": {
+          "p95_ms": 3.055099999983213,
+          "p99_ms": 3.685700000005454,
+          "p99_9_ms": 5.261700000119163,
+          "max_ms": 5.261700000119163
+        }
+      },
+      {
+        "device_id": "sim-drone-2",
+        "errors": [],
+        "heartbeats": 297,
+        "samples": 594,
+        "p95_ms": 5.324900000005073,
+        "p99_ms": 6.780200000093828,
+        "p99_9_ms": 12.17610000003333,
+        "max_ms": 12.17610000003333,
+        "server_queue_and_apply_ms": {
+          "p95_ms": 2.935299999990093,
+          "p99_ms": 3.5694999999122956,
+          "p99_9_ms": 4.018799999812472,
+          "max_ms": 4.018799999812472
+        }
+      },
+      {
+        "device_id": "sim-drone-3",
+        "errors": [],
+        "heartbeats": 298,
+        "samples": 595,
+        "p95_ms": 5.553499999905398,
+        "p99_ms": 6.638600000087536,
+        "p99_9_ms": 35.6466000000637,
+        "max_ms": 35.6466000000637,
+        "server_queue_and_apply_ms": {
+          "p95_ms": 3.0641999999261316,
+          "p99_ms": 3.939299999956347,
+          "p99_9_ms": 5.198300000074596,
+          "max_ms": 5.198300000074596
+        }
+      }
+    ],
+    "observers": [
+      {
+        "client_id": "pilot-1",
+        "samples": 750,
+        "frames_per_test_second": 25.0,
+        "errors": [],
+        "receive_gap_ms": {
+          "p95_ms": 42.336599999998725,
+          "p99_ms": 43.01620000001094,
+          "p99_9_ms": 70.36889999994855,
+          "max_ms": 70.36889999994855
+        },
+        "simulation_gap_counts_ms": {
+          "sim-drone-1": {
+            "40.0": 748
+          },
+          "sim-drone-2": {
+            "40.0": 748
+          },
+          "sim-drone-3": {
+            "20.0": 1,
+            "40.0": 746,
+            "60.0": 1
+          }
+        },
+        "reconnect_ms": 5.598700000064127
+      },
+      {
+        "client_id": "pilot-2",
+        "samples": 750,
+        "frames_per_test_second": 25.0,
+        "errors": [],
+        "receive_gap_ms": {
+          "p95_ms": 42.22489999983736,
+          "p99_ms": 42.88449999990007,
+          "p99_9_ms": 69.42690000005314,
+          "max_ms": 69.42690000005314
+        },
+        "simulation_gap_counts_ms": {
+          "sim-drone-1": {
+            "40.0": 748
+          },
+          "sim-drone-2": {
+            "40.0": 748
+          },
+          "sim-drone-3": {
+            "20.0": 1,
+            "40.0": 746,
+            "60.0": 1
+          }
+        },
+        "reconnect_ms": 6.939100000181497
+      },
+      {
+        "client_id": "pilot-3",
+        "samples": 750,
+        "frames_per_test_second": 25.0,
+        "errors": [],
+        "receive_gap_ms": {
+          "p95_ms": 42.34900000005837,
+          "p99_ms": 43.10850000001665,
+          "p99_9_ms": 70.24430000001303,
+          "max_ms": 70.24430000001303
+        },
+        "simulation_gap_counts_ms": {
+          "sim-drone-1": {
+            "40.0": 748
+          },
+          "sim-drone-2": {
+            "40.0": 748
+          },
+          "sim-drone-3": {
+            "20.0": 1,
+            "40.0": 746,
+            "60.0": 1
+          }
+        },
+        "reconnect_ms": 8.131699999921693
+      },
+      {
+        "client_id": "observer",
+        "samples": 750,
+        "frames_per_test_second": 25.0,
+        "errors": [],
+        "receive_gap_ms": {
+          "p95_ms": 42.30009999992035,
+          "p99_ms": 43.07870000002367,
+          "p99_9_ms": 70.4379000001154,
+          "max_ms": 70.4379000001154
+        },
+        "simulation_gap_counts_ms": {
+          "sim-drone-1": {
+            "40.0": 748
+          },
+          "sim-drone-2": {
+            "40.0": 748
+          },
+          "sim-drone-3": {
+            "20.0": 1,
+            "40.0": 746,
+            "60.0": 1
+          }
+        },
+        "reconnect_ms": 5.783199999996214
+      },
+      {
+        "client_id": "pilot-1-hud",
+        "samples": 750,
+        "frames_per_test_second": 25.0,
+        "errors": [],
+        "receive_gap_ms": {
+          "p95_ms": 42.15720000001966,
+          "p99_ms": 42.920099999946615,
+          "p99_9_ms": 70.58419999998478,
+          "max_ms": 70.58419999998478
+        },
+        "simulation_gap_counts_ms": {
+          "sim-drone-1": {
+            "40.0": 748
+          }
+        },
+        "reconnect_ms": 5.99899999997433
+      },
+      {
+        "client_id": "pilot-2-hud",
+        "samples": 750,
+        "frames_per_test_second": 25.0,
+        "errors": [],
+        "receive_gap_ms": {
+          "p95_ms": 42.091400000117574,
+          "p99_ms": 42.90800000012496,
+          "p99_9_ms": 70.2277000000322,
+          "max_ms": 70.2277000000322
+        },
+        "simulation_gap_counts_ms": {
+          "sim-drone-2": {
+            "40.0": 748
+          }
+        },
+        "reconnect_ms": 4.163199999993594
+      },
+      {
+        "client_id": "pilot-3-hud",
+        "samples": 750,
+        "frames_per_test_second": 25.0,
+        "errors": [],
+        "receive_gap_ms": {
+          "p95_ms": 42.16939999992064,
+          "p99_ms": 42.77999999999338,
+          "p99_9_ms": 70.34829999997783,
+          "max_ms": 70.34829999997783
+        },
+        "simulation_gap_counts_ms": {
+          "sim-drone-3": {
+            "20.0": 1,
+            "40.0": 746,
+            "60.0": 1
+          }
+        },
+        "reconnect_ms": 5.799800000204414
+      },
+      {
+        "client_id": "ue-legacy-reader",
+        "samples": 750,
+        "frames_per_test_second": 25.0,
+        "errors": [],
+        "receive_gap_ms": {
+          "p95_ms": 42.2531000001527,
+          "p99_ms": 43.048700000099416,
+          "p99_9_ms": 71.15790000011657,
+          "max_ms": 71.15790000011657
+        },
+        "simulation_gap_counts_ms": {
+          "sim-drone-1": {
+            "40.0": 748
+          }
+        },
+        "reconnect_ms": 4.750500000000102
+      }
+    ],
+    "service_probes": {
+      "health_checks": 30,
+      "log_exports": [
+        {
+          "rows": 454,
+          "bytes": 157396,
+          "elapsed_ms": 5.309499999839318
+        },
+        {
+          "rows": 1179,
+          "bytes": 412509,
+          "elapsed_ms": 7.8481999998984975
+        },
+        {
+          "rows": 1804,
+          "bytes": 632601,
+          "elapsed_ms": 10.034300000143048
+        },
+        {
+          "rows": 2527,
+          "bytes": 887096,
+          "elapsed_ms": 15.195100000028106
+        }
+      ],
+      "errors": [],
+      "publisher_cadence": {
+        "target_hz": 25,
+        "samples": 49,
+        "capture_gap_p95_ms": 40.5958000001192,
+        "capture_gap_max_ms": 40.653100000099585,
+        "latest_frame_age_ms": 23.52470000005269
+      }
+    },
+    "process_cpu_pct_one_core": 43.1267091806748,
+    "max_receive_gap_ms": 71.15790000011657,
+    "scope": "本机回环；3路控制和心跳、8路SSE、健康检查和日志导出。进程CPU含同进程压测客户端。"
+  },
+  "not_verified": [
+    "手机Wi-Fi全链路P95",
+    "APP实际刷新",
+    "UE实际画面",
+    "实机参数与硬件SDK",
+    "正式并发数量及长时验收"
+  ],
+  "known_remaining": [
+    "高频配置原子替换WinError5",
+    "审计就地恢复",
+    "发布线程就地重启",
+    "慢订阅者故障注入",
+    "审计轮转",
+    "日志旁路",
+    "统一数据源迁移"
+  ],
+  "evidence_sha256": {
+    "config-save-diagnostic.txt": "243e25aa447f825926ba26a590355218e06230888a4336c572e67e0d24426685",
+    "config-save-focused.txt": "fb60eacd9c7d4d68736fa95cc414aac1ae2e512dd7e2c02732acbd6d72ab42d5",
+    "default-baseline-backend.txt": "d5e320013a9dc899f9f02aa94031b6d038a0a6de8184902d772fd0687bc4b464",
+    "default-baseline-dynamics.txt": "97988c20d95c0b237a87bebaa3e7a43026ab98ce0a8c3d427333fc7075b6feb0",
+    "default-model-focused.txt": "9606457019bcd26ebaae7c3a6423fcc831a4c96f8e05e12c04d22f2f53444d3b",
+    "default-model-mixed-30s.txt": "b49b6d7517b416aed6914654e58a80c5d42030c90d4d0e44889b1ea80a3f93a9"
+  }
+}

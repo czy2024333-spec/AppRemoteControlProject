@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vrxfusion.remote.ui.pressScale
 import com.vrxfusion.remote.ui.theme.SurfaceDark
 import com.vrxfusion.remote.ui.theme.TertiaryFill
 import com.vrxfusion.remote.ui.theme.TextPrimary
@@ -60,6 +61,7 @@ internal fun ListRow(icon: ImageVector, tint: Color, title: String, subtitle: St
     Row(
         Modifier.fillMaxWidth().background(if (pressed) TertiaryFill else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .pressScale(interaction)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)

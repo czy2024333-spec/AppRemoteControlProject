@@ -25,6 +25,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vrxfusion.remote.ui.StickAxis
+import com.vrxfusion.remote.ui.StickReadout
 import com.vrxfusion.remote.ui.theme.SurfaceDark
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.ui.theme.TextSecondary
@@ -32,10 +34,12 @@ import com.vrxfusion.remote.ui.theme.AccentBlue
 import com.vrxfusion.remote.ui.theme.WarnAmber
 import kotlin.math.abs
 
-/** 标签只在按住被禁用的摇杆时绘制，使用原有底部留白。 */
+/** 标签只在按住被禁用的摇杆时绘制，使用原有底部留白；按住时显示两轴杆量读数。 */
 @Composable
 internal fun StickPad(
     label: String,
+    xAxis: StickAxis,
+    yAxis: StickAxis,
     enabled: Boolean,
     blockLabel: String?,
     opacity: Float,
@@ -64,16 +68,20 @@ internal fun StickPad(
             }.testTag("stick-activity"),
             contentAlignment = Alignment.Center
         ) {
-            val diameter = minOf(128.dp, maxWidth, maxHeight.coerceAtLeast(24.dp))
+            // 读数固定占 24dp 且常驻占位；摇杆收到 104dp，读数与圆盘互斥不重叠。
+            val diameter = minOf(104.dp, maxWidth, (maxHeight - 24.dp).coerceAtLeast(24.dp))
             val ringModifier = if (ring == null) Modifier else Modifier.border(2.dp, ring, CircleShape)
-            Box(Modifier.alpha(opacity).then(ringModifier)) {
-                VirtualJoystick(enabled, { value ->
-                    output = value
-                    onValue(value)
-                }, { pressed ->
-                    touched = pressed
-                    onTouch(pressed)
-                }, diameter)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                StickReadout(output.x, output.y, xAxis, yAxis, touched)
+                Box(Modifier.alpha(opacity).then(ringModifier)) {
+                    VirtualJoystick(enabled, { value ->
+                        output = value
+                        onValue(value)
+                    }, { pressed ->
+                        touched = pressed
+                        onTouch(pressed)
+                    }, diameter)
+                }
             }
         }
         if (touched && !enabled && blockLabel != null) {

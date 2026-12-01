@@ -17,17 +17,24 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vrxfusion.remote.ui.theme.WarnAmber
 import com.vrxfusion.remote.video.*
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -42,7 +49,9 @@ fun TestVideoViewport(source: VideoSource,settings: VideoSettings,code: String,o
             VideoSource.PHONE -> PhoneVideoPreview(settings.frontCamera,
                 { currentStatus("手机摄像头预览中 · 测试画面",false) },{ currentStatus(it,true) })
             VideoSource.PC -> PcVideoPreview(settings.pcUrl,code,
-                { currentStatus("电脑摄像头画面播放中 · 测试画面",false) },{ currentStatus(it,true) })
+                { currentStatus("电脑摄像头画面播放中 · 测试画面",false) },
+                { currentStatus(it,true) },
+                { currentStatus(it,false) }) // 重连中是过程提示，不算失败，不弹错误角标
         }
     }
 }
@@ -119,66 +128,120 @@ private fun PhoneVideoPreview(front: Boolean,onStreaming: ()->Unit,onError: (Str
 }
 
 @Composable
-private fun PcVideoPreview(url: String,code: String,onStreaming: ()->Unit,onError: (String)->Unit) {
+private fun PcVideoPreview(url: String,code: String,onStreaming: ()->Unit,onError: (String)->Unit,onNotice: (String)->Unit) {
     val context=LocalContext.current; val owner=LocalLifecycleOwner.current
     val ready by rememberUpdatedState(onStreaming); val failed by rememberUpdatedState(onError)
+    val notice by rememberUpdatedState(onNotice)
     val view=remember(context) { ImageView(context).apply { scaleType=ImageView.ScaleType.CENTER_CROP; isFocusable=false } }
-    AndroidView(factory={ view },modifier=Modifier.fillMaxSize())
+    val retryLabel=remember { mutableStateOf<String?>(null) }
+    Box(Modifier.fillMaxSize()) {
+        AndroidView(factory={ view },modifier=Modifier.fillMaxSize())
+        // 重连期间保留最后一帧，只叠一个角标，不清空成黑屏。
+        retryLabel.value?.let { label ->
+            Text(label,color=WarnAmber,fontSize=12.sp,
+                modifier=Modifier.align(Alignment.TopEnd).padding(12.dp)
+                    .background(Color(0xB3000000),RoundedCornerShape(8.dp))
+                    .padding(horizontal=10.dp,vertical=6.dp).testTag("video-retry-notice"))
+        }
+    }
     DisposableEffect(view,url,code,owner) {
         val disposed=AtomicBoolean(false); val posted=AtomicBoolean(false); val latest=AtomicReference<Bitmap?>(null)
-        val stream=PcVideoStream(url,code)
+        val policy=VideoRetryPolicy()
+        val handler=Handler(Looper.getMainLooper())
+        var stream: PcVideoStream?=null
+        var generation=0
         var lastDecode=0L
         var lastFrameAt=android.os.SystemClock.elapsedRealtime()
-        val handler=Handler(Looper.getMainLooper())
-        // 按完整可显示帧计时，不能被网络零碎字节或缓存画面伪装成持续播放。
-        val watchdog=object: Runnable {
+        var reconnectPending=false
+        var watchdog: Runnable?=null
+        var startStream: (()->Unit)?=null
+
+        fun stopAll(message: String,report: Boolean) {
+            if (!disposed.compareAndSet(false,true)) return
+            handler.removeCallbacksAndMessages(null)
+            stream?.close(); stream=null
+            latest.set(null); view.setImageDrawable(null); retryLabel.value=null
+            if (report) failed(message)
+        }
+        fun scheduleReconnect() {
+            if (disposed.get() || reconnectPending) return
+            watchdog?.let { handler.removeCallbacks(it) }
+            val delay=policy.nextDelayMs()
+            if (delay==null) {
+                // 三轮退避都没能恢复，停止自动重连，明确交给人工处理。
+                stopAll("电脑画面已断开，请检查IP、端口及摄像头服务后重新启用",true)
+                return
+            }
+            reconnectPending=true
+            val label="画面重连中（第 ${policy.attemptsUsed}/${policy.maxAttempts} 次）"
+            retryLabel.value=label; notice("电脑$label，正在自动恢复")
+            handler.postDelayed({
+                reconnectPending=false
+                if (!disposed.get()) startStream?.invoke()
+            },delay)
+        }
+        watchdog=object: Runnable {
             override fun run() {
-                if (disposed.get()) return
-                if (android.os.SystemClock.elapsedRealtime()-lastFrameAt>3000) {
-                    disposed.set(true); stream.close(); latest.set(null); view.setImageDrawable(null)
-                    failed("电脑画面超过3秒未更新，请检查视频源后重新启用")
-                } else handler.postDelayed(this,250)
+                if (disposed.get() || reconnectPending) return
+                // 按完整可显示帧计时，不能被网络零碎字节或缓存画面伪装成持续播放。
+                if (android.os.SystemClock.elapsedRealtime()-lastFrameAt>3000) scheduleReconnect()
+                else handler.postDelayed(this,250)
             }
         }
-        handler.postDelayed(watchdog,250)
-        val observer=LifecycleEventObserver { _,event -> if (event==Lifecycle.Event.ON_STOP && disposed.compareAndSet(false,true)) {
-            stream.close(); latest.set(null); view.setImageDrawable(null)
-            failed("电脑画面已暂停，请重新启用")
-        } }
-        owner.lifecycle.addObserver(observer)
-        try { stream.start({ bytes ->
-            val now=System.nanoTime()
-            // 只解码最新画面，最高15fps，防止视频积压拖慢操纵界面。
-            if (now-lastDecode>=66_000_000L && !disposed.get()) {
-                lastDecode=now
-                val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true }
-                BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
-                require(bounds.outWidth in 1..8192 && bounds.outHeight in 1..8192 &&
-                    bounds.outWidth.toLong()*bounds.outHeight<=32_000_000L) { "视频分辨率超出测试范围" }
-                val options=BitmapFactory.Options().apply {
-                    inPreferredConfig=Bitmap.Config.RGB_565
-                    inSampleSize=1
-                    while (bounds.outWidth/inSampleSize.coerceAtLeast(1)>1920 || bounds.outHeight/inSampleSize.coerceAtLeast(1)>1080)
-                        inSampleSize=inSampleSize.coerceAtLeast(1)*2
-                }
-                val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size,options) ?: error("视频帧解码失败")
-                latest.set(bitmap)
-                if (posted.compareAndSet(false,true)) view.post {
-                    posted.set(false)
-                    if (!disposed.get()) latest.getAndSet(null)?.let {
-                        lastFrameAt=android.os.SystemClock.elapsedRealtime(); view.setImageBitmap(it); ready()
+        startStream={
+            if (!disposed.get()) {
+                stream?.close()
+                val myGeneration=++generation
+                val current=PcVideoStream(url,code)
+                stream=current
+                // 新连接给完整的 3 秒宽限，不能沿用上一路已经老化的时间戳。
+                lastFrameAt=android.os.SystemClock.elapsedRealtime()
+                lastDecode=0L; posted.set(false)
+                watchdog?.let { handler.removeCallbacks(it); handler.postDelayed(it,250) }
+                try { current.start({ bytes ->
+                    // 旧连接迟到的帧不能污染新连接，也不能把重试计数误清零。
+                    if (!disposed.get() && myGeneration==generation) {
+                        val now=System.nanoTime()
+                        // 只解码最新画面，最高15fps，防止视频积压拖慢操纵界面。
+                        if (now-lastDecode>=66_000_000L) {
+                            lastDecode=now
+                            val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                            BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
+                            require(bounds.outWidth in 1..8192 && bounds.outHeight in 1..8192 &&
+                                bounds.outWidth.toLong()*bounds.outHeight<=32_000_000L) { "视频分辨率超出测试范围" }
+                            val options=BitmapFactory.Options().apply {
+                                inPreferredConfig=Bitmap.Config.RGB_565
+                                inSampleSize=1
+                                while (bounds.outWidth/inSampleSize.coerceAtLeast(1)>1920 || bounds.outHeight/inSampleSize.coerceAtLeast(1)>1080)
+                                    inSampleSize=inSampleSize.coerceAtLeast(1)*2
+                            }
+                            val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size,options) ?: error("视频帧解码失败")
+                            latest.set(bitmap)
+                            if (posted.compareAndSet(false,true)) view.post {
+                                posted.set(false)
+                                if (!disposed.get() && myGeneration==generation) latest.getAndSet(null)?.let {
+                                    lastFrameAt=android.os.SystemClock.elapsedRealtime()
+                                    policy.onFrame(); retryLabel.value=null
+                                    view.setImageBitmap(it); ready()
+                                }
+                            }
+                        }
                     }
-                }
+                },{ _ -> view.post { if (!disposed.get() && myGeneration==generation) scheduleReconnect() } }) }
+                catch (_: Exception) { stopAll("电脑视频地址或访问码无效",true) }
             }
-        },{ error -> view.post { if (!disposed.get()) {
-            disposed.set(true); latest.set(null); handler.removeCallbacks(watchdog)
-            view.setImageDrawable(null); failed(error)
-        } } }) }
-        catch (_: Exception) { failed("电脑视频地址或访问码无效") }
+        }
+        val observer=LifecycleEventObserver { _,event ->
+            // 进入后台是主动让出画面，不做后台偷跑式重连。
+            if (event==Lifecycle.Event.ON_STOP) stopAll("电脑画面已暂停，请重新启用",true)
+        }
+        owner.lifecycle.addObserver(observer)
+        startStream?.invoke()
         onDispose {
-            handler.removeCallbacks(watchdog)
-            disposed.set(true); owner.lifecycle.removeObserver(observer); stream.close()
-            latest.set(null); view.setImageDrawable(null)
+            handler.removeCallbacksAndMessages(null)
+            disposed.set(true); owner.lifecycle.removeObserver(observer)
+            stream?.close(); stream=null
+            latest.set(null); view.setImageDrawable(null); retryLabel.value=null
         }
     }
 }

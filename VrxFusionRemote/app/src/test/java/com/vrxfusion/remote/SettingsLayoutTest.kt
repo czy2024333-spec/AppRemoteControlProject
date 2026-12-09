@@ -63,7 +63,7 @@ class SettingsLayoutTest {
         return Bitmap.createBitmap(root,b.left.toInt(),b.top.toInt(),b.width.toInt(),b.height.toInt())
     }
     @Composable private fun Fields(running: Boolean=false) {
-        ConnectionFields("http://192.168.1.100:8765","demo-app-token-2026",running,{},{},{},{})
+        ConnectionFields("http://192.168.1.100:8765","demo-app-token-2026",running,true,{},{},{},{})
     }
     private fun singleWindow() {
         rule.onAllNodes(isRoot()).assertCountEquals(1)

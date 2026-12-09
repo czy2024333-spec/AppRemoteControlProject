@@ -33,7 +33,7 @@ fun BackendManagementScreen(vm: MainViewModel, onBack: () -> Unit, returnLabel: 
     BackendManagementContent(info, directory, snapshot, connected, running, hz, error,
         memberFresh = { repository.fresh(it) }, onBack = onBack, returnLabel = returnLabel) {
         // 与操纵设置使用同一个连接入口。连接仅准备观察链路，申请控制仍由操纵页主动发起。
-        ConnectionPanel(vm, running, vm::connectRotor, vm::pauseRotor)
+        ConnectionPanel(vm, running, connected, vm::connectRotor, vm::pauseRotor)
     }
 }
 

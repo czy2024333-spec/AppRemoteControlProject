@@ -38,6 +38,23 @@ object AppMotion {
     const val SHEET_CLOSE_MS=250
     val ease=CubicBezierEasing(.22f,.80f,.24f,1f)
     val sheetCloseEase=CubicBezierEasing(.32f,0f,.45f,1f)
+
+    // ---- D4/D5 状态反馈：全仓统一，不再由各文件各写一套 ----
+    /** 数值变化时的填充色闪烁，要求 250 ms。 */
+    const val READOUT_FLASH_MS=250
+    /** FMA 描边：先保持 900 ms 再淡出 300 ms，合计 1.2 s。 */
+    const val FMA_BORDER_HOLD_MS=900
+    const val FMA_BORDER_FADE_MS=300
+    const val FMA_BORDER_MS=FMA_BORDER_HOLD_MS+FMA_BORDER_FADE_MS
+    /** 告警呼吸单程 1.3 s，配合 RepeatMode.Reverse 构成 2.6 s 整周期。 */
+    const val ALERT_BREATH_MS=1300
+    const val ALERT_BREATH_MS_FULL=ALERT_BREATH_MS*2
+    /** 呼吸幅度 13%：最低亮度取 0.87。 */
+    const val ALERT_BREATH_SCALE=.87f
+    /** 首页条目按压提亮与箭头右移，要求 100 ms。 */
+    const val ROW_PRESS_MS=100
+    const val ROW_PRESS_LIFT=.15f
+    const val ROW_PRESS_ARROW_DP=6
 }
 
 /** 跟随Android系统关闭动画设置，运行中切换也会立即结束当前过渡。 */

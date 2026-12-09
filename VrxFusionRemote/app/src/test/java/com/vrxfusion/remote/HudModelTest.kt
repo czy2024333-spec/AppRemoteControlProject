@@ -62,14 +62,18 @@ class HudModelTest {
         ).qualityText())
     }
 
-    @Test fun narrowLayoutHidesMapBeforeReplacingTheAttitudeDial() {
+    @Test fun narrowLayoutDropsMapBeforeReplacingTheAttitudeDial() {
         fun plan(width: Int) = hudLayout(width.dp, true, 1f, true, true, true, centered = false)
-        assertEquals(200.dp, plan(784).centerWidth)
-        assertEquals(128.dp, plan(624).centerWidth)
-        assertEquals(0.dp, plan(576).mapWidth)
+        // D6 把横屏摇杆基准从 128 dp 收到 104 dp，中央仪表可用宽度整体上移，
+        // 分档点随之右移：576 dp 仍可容纳地图，460 dp 才隐藏地图，400 dp 才退化为数值姿态。
+        assertEquals(248.dp, plan(784).centerWidth)
+        assertEquals(176.dp, plan(624).centerWidth)
+        assertEquals(128.dp, plan(576).mapWidth)
         assertFalse(plan(576).numericAttitude)
-        assertTrue(plan(460).numericAttitude)
+        assertEquals(0.dp, plan(460).mapWidth)
+        assertFalse(plan(460).numericAttitude)
         assertTrue(plan(460).centerWidth >= 120.dp)
+        assertTrue(plan(400).numericAttitude)
     }
 
     @Test fun manualHudLevelSurvivesPhaseChangesAndAutoFollowsControl() {

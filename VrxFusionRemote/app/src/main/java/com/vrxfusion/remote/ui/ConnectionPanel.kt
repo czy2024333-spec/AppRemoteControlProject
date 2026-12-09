@@ -24,12 +24,12 @@ import com.vrxfusion.remote.ui.theme.*
 
 /** 连接配置复用：连接期间锁定凭据；需要修改时先断开，防止会话被发到另一台服务。 */
 @Composable
-fun ConnectionPanel(vm: MainViewModel,running: Boolean,onConnect: ()->Unit,onDisconnect: ()->Unit) {
+fun ConnectionPanel(vm: MainViewModel,running: Boolean,connected: Boolean,onConnect: ()->Unit,onDisconnect: ()->Unit) {
     val url by vm.rotorBaseUrl.collectAsState()
     val token by vm.rotorToken.collectAsState()
     val identity by vm.connectionIdentity.collectAsState()
     IdentityPresets(identity,running,vm::selectConnectionIdentity)
-    ConnectionFields(url,token,running,vm::setRotorBaseUrl,vm::setRotorToken,onConnect,onDisconnect)
+    ConnectionFields(url,token,running,connected,vm::setRotorBaseUrl,vm::setRotorToken,onConnect,onDisconnect)
 }
 
 @Composable
@@ -46,7 +46,8 @@ fun IdentityPresets(selected: Int,running: Boolean,onSelect: (Int)->Unit) {
 
 /** 只在用户点击输入框时唤起键盘；切换连接或完成输入时清焦点并收起键盘。 */
 @Composable
-fun ConnectionFields(url: String,token: String,running: Boolean,onUrlChange: (String)->Unit,onTokenChange: (String)->Unit,
+fun ConnectionFields(url: String,token: String,running: Boolean,connected: Boolean,
+    onUrlChange: (String)->Unit,onTokenChange: (String)->Unit,
     onConnect: ()->Unit,onDisconnect: ()->Unit) {
     val focus=LocalFocusManager.current
     val keyboard=LocalSoftwareKeyboardController.current
@@ -66,8 +67,20 @@ fun ConnectionFields(url: String,token: String,running: Boolean,onUrlChange: (St
         supportingText={ Text("仅填Token本身，不加Bearer；不保存到磁盘",fontSize=11.sp) },
         modifier=Modifier.fillMaxWidth().testTag("backend-token"))
     if (issue != null && !running) Text(issue,color=WarnAmber,fontSize=12.sp)
-    Button(onClick={ finish(); if (running) onDisconnect() else onConnect() },enabled=running || issue == null,
-        modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
-        Text(if (running) "断开连接 / 修改地址" else "连接并查看状态")
+    // D7：连接按钮三态。连接中必须彻底禁用，避免连点重复发起；失败回落由 running 变回 false 承担。
+    val connecting = running && !connected
+    val buttonText = when {
+        connecting -> "正在连接…"
+        running -> "断开连接 / 修改地址"
+        else -> "连接并查看状态"
+    }
+    val buttonEnabled = (!running && issue == null) || (running && connected)
+    Button(onClick={ finish(); if (running && connected) onDisconnect() else if (!running) onConnect() },
+        enabled=buttonEnabled, modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+        if (connecting) {
+            CircularProgressIndicator(modifier=Modifier.size(16.dp), color=TextPrimary, strokeWidth=2.dp)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(buttonText)
     }
 }

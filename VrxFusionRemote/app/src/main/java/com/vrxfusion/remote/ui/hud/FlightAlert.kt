@@ -1,6 +1,11 @@
 package com.vrxfusion.remote.ui.hud
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -24,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
+import com.vrxfusion.remote.ui.AppMotion
 import com.vrxfusion.remote.ui.LocalAppMotionEnabled
 import com.vrxfusion.remote.ui.design.ProtectionText
 import com.vrxfusion.remote.ui.state.ControlStage
@@ -189,15 +196,38 @@ private fun AlertCard(
     onExpand: () -> Unit = {},
     tag: String = "flight-notice"
 ) {
+    // D5：活跃告警（危险 / 警告）的左侧色条与卡片底色做 2.6 s 呼吸、幅度 13%；文字不参与呼吸。
+    val motion = LocalAppMotionEnabled.current
+    val breathing = motion && (cue.tone == NoticeTone.DANGER || cue.tone == NoticeTone.WARNING)
+    val breath by if (breathing) {
+        rememberInfiniteTransition(label = "alert-breath").animateFloat(
+            initialValue = 1f,
+            targetValue = AppMotion.ALERT_BREATH_SCALE,
+            animationSpec = infiniteRepeatable(
+                animation = tween(AppMotion.ALERT_BREATH_MS, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "alert-breath-alpha"
+        )
+    } else remember { mutableStateOf(1f) }
+    val barColor = if (cue.tone == NoticeTone.DANGER) ProtectionText else WarnAmber
+    val shape = RoundedCornerShape(10.dp)
     Row(
-        modifier.widthIn(max = width).fillMaxHeight()
-            .background(HudSurface, RoundedCornerShape(10.dp)).padding(start = 8.dp, end = if (badge == null) 8.dp else 2.dp)
+        modifier.widthIn(max = width).fillMaxHeight().clip(shape)
+            .background(HudSurface.copy(alpha = HudSurface.alpha * breath), shape)
+            .padding(end = if (badge == null) 8.dp else 2.dp)
             .testTag(tag).semantics {
                 liveRegion = if (cue.tone == NoticeTone.DANGER) LiveRegionMode.Assertive else LiveRegionMode.Polite
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f, fill = false).padding(vertical = 3.dp), verticalArrangement = Arrangement.Center) {
+        if (breathing) {
+            Box(Modifier.width(4.dp).fillMaxHeight().background(barColor.copy(alpha = breath)))
+        } else {
+            Spacer(Modifier.width(8.dp))
+        }
+        Column(Modifier.weight(1f, fill = false).padding(start = 8.dp, top = 3.dp, bottom = 3.dp),
+            verticalArrangement = Arrangement.Center) {
             if (cue.title != null) {
                 val titleColor = when (cue.tone) {
                     NoticeTone.DANGER -> ProtectionText

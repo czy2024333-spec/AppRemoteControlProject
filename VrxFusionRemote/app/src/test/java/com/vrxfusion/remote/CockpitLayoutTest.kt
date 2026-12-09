@@ -78,6 +78,23 @@ class CockpitLayoutTest {
         return crop
     }
     private fun captureDial(): Bitmap = captureTag("attitude-dial")
+
+    /** 采样平均亮度，用于在存在呼吸动画时判断"变化幅度"而不是"像素完全一致"。 */
+    private fun meanLuma(bmp: Bitmap): Double {
+        var sum = 0.0; var n = 0
+        var y = 0
+        while (y < bmp.height) {
+            var x = 0
+            while (x < bmp.width) {
+                val c = bmp.getPixel(x, y)
+                sum += .299 * ((c shr 16) and 0xFF) + .587 * ((c shr 8) and 0xFF) + .114 * (c and 0xFF)
+                n++
+                x += 3
+            }
+            y += 3
+        }
+        return if (n == 0) 0.0 else sum / n
+    }
     private fun nextHudFrame(ms: Long, change: () -> Unit = {}) {
         rule.runOnIdle { change(); Snapshot.sendApplyNotifications() }
         rule.mainClock.advanceTimeBy(ms)
@@ -206,7 +223,12 @@ class CockpitLayoutTest {
         save("hud-flow-05-alert-full")
         nextHudFrame(640) { current.value = ready }
         rule.onNodeWithText("上一次操作未完成").assertIsDisplayed()
-        assertTrue("缓冲停留期间亮度固定", fullyVisible.sameAs(captureTag("flight-notice")))
+        // D5 起活跃告警带 2.6 s / 13% 呼吸，缓冲期不再要求像素完全静止；
+        // 改为限制亮度变化幅度，仍能挡住闪烁或提前淡出。
+        val heldLuma = meanLuma(fullyVisible)
+        val heldLater = meanLuma(captureTag("flight-notice"))
+        val heldDelta = kotlin.math.abs(heldLater - heldLuma) / maxOf(heldLuma, 1.0)
+        assertTrue("缓冲停留期间只有呼吸幅度内的变化（实测 %.1f%%）".format(heldDelta * 100), heldDelta <= .16)
         save("hud-fade-hold")
         nextHudFrame(176)
         repeat(2) {
@@ -231,7 +253,10 @@ class CockpitLayoutTest {
         val immediatelyVisible = captureTag("flight-notice")
         save("hud-flow-08-protected")
         nextHudFrame(224)
-        assertTrue("关键告警从首帧保持可见", immediatelyVisible.sameAs(captureTag("flight-notice")))
+        val criticalLuma = meanLuma(immediatelyVisible)
+        val criticalLater = meanLuma(captureTag("flight-notice"))
+        assertTrue("关键告警从首帧保持可见，仅呼吸幅度内变化",
+            kotlin.math.abs(criticalLater - criticalLuma) / maxOf(criticalLuma, 1.0) <= .16)
         assertEquals(buttons, rule.onNodeWithTag("critical-actions").fetchSemanticsNode().boundsInRoot)
         nextHudFrame(16) { current.value = ready }
         rule.onNodeWithTag("flight-notice").assertDoesNotExist()
@@ -295,12 +320,14 @@ class CockpitLayoutTest {
         assertNoOverlap()
         val attitude = rule.onNodeWithTag("attitude-panel").fetchSemanticsNode().boundsInRoot
         val map = rule.onNodeWithTag("position-panel").fetchSemanticsNode().boundsInRoot
-        assertEquals(128f, (map.left - attitude.right) / 2, .01f)
+        // D6 把横屏摇杆基准收到 104 dp 后，姿态与地图之间的可用空隙同步变大。
+        assertEquals(176f, (map.left - attitude.right) / 2, .01f)
         save("landscape-compact")
         checkMapModes("landscape-compact-focus")
         rule.runOnIdle {
             val nav = WindowInsetsCompat.Type.navigationBars()
-            val insets = WindowInsetsCompat.Builder().setInsetsIgnoringVisibility(nav, Insets.of(0,0,96,0))
+            // D6 摇杆收窄后中央区更宽，需要更宽的导航条才会把地图挤掉。
+            val insets = WindowInsetsCompat.Builder().setInsetsIgnoringVisibility(nav, Insets.of(0,0,160,0))
                 .setVisible(nav, false).build()
             ViewCompat.dispatchApplyWindowInsets(rule.activity.findViewById<View>(android.R.id.content), insets)
         }
@@ -310,7 +337,7 @@ class CockpitLayoutTest {
         save("hud-compact-inset")
         rule.runOnIdle {
             val nav = WindowInsetsCompat.Type.navigationBars()
-            val insets = WindowInsetsCompat.Builder().setInsetsIgnoringVisibility(nav, Insets.of(0,0,328,0))
+            val insets = WindowInsetsCompat.Builder().setInsetsIgnoringVisibility(nav, Insets.of(0,0,420,0))
                 .setVisible(nav, false).build()
             ViewCompat.dispatchApplyWindowInsets(rule.activity.findViewById<View>(android.R.id.content), insets)
         }

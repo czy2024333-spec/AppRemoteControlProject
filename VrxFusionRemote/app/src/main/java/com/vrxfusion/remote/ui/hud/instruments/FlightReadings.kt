@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -22,6 +23,7 @@ import com.vrxfusion.remote.ui.hud.HudModel
 import com.vrxfusion.remote.ui.theme.AccentBlue
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.ui.theme.TextSecondary
+import com.vrxfusion.remote.ui.theme.WarnAmber
 import java.util.Locale
 import kotlin.math.floor
 
@@ -33,6 +35,9 @@ internal fun HudHeading(heading: Int?, banded: Boolean = false, opacity: Float =
     }
     val label = "HDG %03d°".format(Locale.ROOT, heading)
     val fill = readoutSurface(.65f)
+    // D4：航向变化时同样闪 250 ms，与其他数值反馈一致。
+    val flash = rememberFlashAmount(label)
+    val textColor = lerp(TextPrimary, WarnAmber, flash)
     if (banded) {
         Box(Modifier.width(124.dp).height(24.dp).background(fill, RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center) {
@@ -47,32 +52,44 @@ internal fun HudHeading(heading: Int?, banded: Boolean = false, opacity: Float =
                     }
                 }
             }
-            HudNumber(label, Color.Transparent, Modifier.testTag("heading-readout"))
+            HudNumber(label, Color.Transparent, Modifier.testTag("heading-readout"), color = textColor)
         }
     } else {
-        HudNumber(label, fill, Modifier.alpha(opacity).testTag("heading-readout"))
+        HudNumber(label, fill, Modifier.alpha(opacity).testTag("heading-readout"), color = textColor)
     }
 }
 
 @Composable
 internal fun HudAltitudeNumber(value: Double?) {
     if (value == null) InstrumentFlag("Z N/A", "altitude-invalid-flag")
-    else HudNumber("Z %.2f m".format(Locale.ROOT, value), readoutSurface(.65f),
-        Modifier.testTag("altitude-readout"))
+    else {
+        val label = "Z %.2f m".format(Locale.ROOT, value)
+        val flash = rememberFlashAmount(label)
+        HudNumber(label, lerp(readoutSurface(.65f), WarnAmber.copy(alpha = .4f), flash),
+            Modifier.testTag("altitude-readout"), color = lerp(TextPrimary, WarnAmber, flash))
+    }
 }
 
 @Composable
 internal fun HudGroundSpeedNumber(value: Double?) {
     if (value == null) InstrumentFlag("GS N/A", "ground-speed-invalid-flag")
-    else HudNumber("GS %.2f m/s".format(Locale.ROOT, value), readoutSurface(.65f),
-        Modifier.testTag("ground-speed-readout"))
+    else {
+        val label = "GS %.2f m/s".format(Locale.ROOT, value)
+        val flash = rememberFlashAmount(label)
+        HudNumber(label, lerp(readoutSurface(.65f), WarnAmber.copy(alpha = .4f), flash),
+            Modifier.testTag("ground-speed-readout"), color = lerp(TextPrimary, WarnAmber, flash))
+    }
 }
 
 @Composable
 internal fun HudVerticalSpeedNumber(value: Double?) {
     if (value == null) InstrumentFlag("VS N/A", "vertical-speed-invalid-flag")
-    else HudNumber("VS %+.2f m/s".format(Locale.ROOT, value), readoutSurface(.65f),
-        Modifier.testTag("vertical-speed-readout"))
+    else {
+        val label = "VS %+.2f m/s".format(Locale.ROOT, value)
+        val flash = rememberFlashAmount(label)
+        HudNumber(label, lerp(readoutSurface(.65f), WarnAmber.copy(alpha = .4f), flash),
+            Modifier.testTag("vertical-speed-readout"), color = lerp(TextPrimary, WarnAmber, flash))
+    }
 }
 
 @Composable
@@ -84,9 +101,12 @@ internal fun HudSpeedBand(model: State<HudModel>, modifier: Modifier) {
         TapeReading("GS", groundSpeed, "m/s", "ground-speed")
         Canvas(Modifier.weight(1f).fillMaxWidth()) {
             val left = size.width * .42f
-            for (tick in 0..4) {
-                val y = size.height * (.12f + tick * .19f)
-                drawLine(TextSecondary, Offset(left, y), Offset(left + (if (tick % 2 == 0) 8.dp else 4.dp).toPx(), y), 1.dp.toPx())
+            // D6：刻度按 106 dp 设计稿的 46/55/65/74/84/92 六档落位，84 档为当前值高亮。
+            for (mark in listOf(46, 55, 65, 74, 84, 92)) {
+                val y = size.height * mark / 106f
+                val current = mark == 84
+                drawLine(if (current) AccentBlue else TextSecondary, Offset(left, y),
+                    Offset(left + (if (current) 12.dp else 6.dp).toPx(), y), 1.dp.toPx())
             }
             if (verticalSpeed != null) {
                 // 垂直速度刻度为 ±3 m/s，正值向上。
@@ -126,8 +146,13 @@ private fun TapeReading(label: String, value: Double?, unit: String, tag: String
         InstrumentFlag("N/A", "$tag-invalid-flag")
     } else {
         val text = (if (signed) "%+.2f" else "%.2f").format(Locale.ROOT, value)
-        Text(text, color = TextPrimary, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 11.sp,
-            maxLines = 1, modifier = Modifier.testTag("$tag-readout").semantics { contentDescription = "$label $text $unit" })
+        // D4：数值变化时填充与文字同步闪 250 ms，减弱动效时保留颜色变化但不变形。
+        val flash = rememberFlashAmount(text)
+        Text(text, color = lerp(TextPrimary, WarnAmber, flash), fontFamily = FontFamily.Monospace,
+            fontSize = 10.sp, lineHeight = 11.sp, maxLines = 1,
+            modifier = Modifier.background(lerp(Color.Transparent, WarnAmber.copy(alpha = .28f), flash),
+                RoundedCornerShape(4.dp)).padding(horizontal = 2.dp)
+                .testTag("$tag-readout").semantics { contentDescription = "$label $text $unit" })
         Text(unit, color = TextSecondary, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1)
     }
 }

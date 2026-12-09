@@ -23,6 +23,7 @@ import com.vrxfusion.remote.ui.hud.HudLayout
 import com.vrxfusion.remote.ui.hud.HudModel
 import com.vrxfusion.remote.ui.hud.HudTelemetry
 import com.vrxfusion.remote.ui.design.ProtectionText
+import com.vrxfusion.remote.ui.theme.ControlText
 import com.vrxfusion.remote.ui.theme.HudSurface
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.ui.theme.TextSecondary
@@ -80,16 +81,24 @@ internal fun HudReadouts(
         }
     }
     // 运行模式和来源与模拟/缺失标记始终可见，显示配置不能隐藏数据质量提示。
+    // D4：改为 MODE / SRC / DATA 三格，值变化时各自描边 1.2 s；失效原因仍在左侧单独提示。
     Row(Modifier.fillMaxWidth().heightIn(min=24.dp),verticalAlignment=Alignment.CenterVertically,
-        horizontalArrangement=Arrangement.SpaceBetween) {
-        val qualityText = if (!live) "数据质量未知" else
-            "${state.mode} · 通路 ${state.selected_source ?: "未选择"} · ${qualityLabel ?: "数据质量未知"}"
-        Text(listOfNotNull(invalidReason, qualityText).joinToString(" · "),
-            color=if (invalidReason != null) ProtectionText else if (live) TextSecondary else WarnAmber,
-            fontSize=10.sp,lineHeight=14.sp,
-            maxLines=1,overflow=TextOverflow.Ellipsis,
-            modifier=Modifier.weight(1f,fill=false).background(HudSurface,RoundedCornerShape(8.dp))
-                .padding(horizontal=8.dp,vertical=4.dp).testTag("data-quality"))
+        horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.weight(1f, fill = false).testTag("data-quality"),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (invalidReason != null) {
+                Text(invalidReason, color = ProtectionText, fontSize = 10.sp, lineHeight = 14.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.background(HudSurface, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp).testTag("data-quality-invalid"))
+            }
+            FmaChip("MODE", state?.mode ?: "—",
+                if (state?.mode == "PROTECTED") WarnAmber else ControlText, "fma-mode")
+            FmaChip("SRC", state?.selected_source ?: "未选择", ControlText, "fma-source")
+            FmaChip("DATA", if (live) qualityLabel ?: "数据质量未知" else "数据质量未知",
+                if (live) TextSecondary else WarnAmber, "fma-data")
+        }
         if (videoMessage!=null) {
             Text(videoMessage,color=TextSecondary,fontSize=10.sp,lineHeight=14.sp,maxLines=1,
                 overflow=TextOverflow.Ellipsis,
@@ -111,8 +120,8 @@ internal fun hudReceiveRateLabel(rate: Double): String =
     if (rate.isFinite() && rate > 0.0) "%.1f Hz".format(Locale.ROOT, rate) else "采样中"
 
 @Composable
-internal fun HudNumber(label: String, fill: Color, modifier: Modifier = Modifier) {
-    Text(label, color = TextPrimary, fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace,
+internal fun HudNumber(label: String, fill: Color, modifier: Modifier = Modifier, color: Color = TextPrimary) {
+    Text(label, color = color, fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = modifier.background(fill, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 3.dp))
 }

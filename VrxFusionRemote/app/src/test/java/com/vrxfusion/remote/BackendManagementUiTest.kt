@@ -38,7 +38,7 @@ class BackendManagementUiTest {
     }
     @Composable private fun fields() {
         IdentityPresets(0, true) {}
-        ConnectionFields("http://192.168.1.100:8765", "demo-pilot-1-token-2026", true, {}, {}, {}, {})
+        ConnectionFields("http://192.168.1.100:8765", "demo-pilot-1-token-2026", true, true, {}, {}, {}, {})
     }
     @Test fun serverIdentityWinsOverTheSelectedDraftAndOnlyOwnMemberCanBeRequested() {
         val info = sample<UnifiedCapabilities>("pilot-2", "capabilities")

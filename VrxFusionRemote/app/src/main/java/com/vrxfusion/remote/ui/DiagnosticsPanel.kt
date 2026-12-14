@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vrxfusion.remote.MainViewModel
+import com.vrxfusion.remote.rotorpy.PerformanceStats
 import com.vrxfusion.remote.ui.theme.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -20,15 +21,6 @@ import kotlinx.coroutines.withContext
 fun DiagnosticsPanel(vm: MainViewModel) {
     val diagnostics=vm.diagnostics
     val state by diagnostics.view.collectAsState()
-    var realP95Text by remember { mutableStateOf("正在统计...") }
-    LaunchedEffect(Unit) {
-        while(true) {
-            val stats = com.vrxfusion.remote.rotorpy.PerformanceStats.instance.snapshot()
-            val p95 = stats.p95Ms?.let { "%.0f ms".format(it) } ?: "—"
-            realP95Text = "接收P95 $p95 · 成功 ${stats.successes} · 失败 ${stats.failures}"
-            kotlinx.coroutines.delay(2000)
-        }
-    }
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var conditions by remember { mutableStateOf(diagnostics.conditions) }
@@ -44,7 +36,8 @@ fun DiagnosticsPanel(vm: MainViewModel) {
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
         HorizontalDivider()
         Text("性能与持续运行记录",color=TextPrimary,fontSize=16.sp)
-        Text(realP95Text, color=TextPrimary, fontSize=12.sp)
+        // 记录进行中清零会破坏本次记录的基线，故只在未记录时可用。
+        P95Readout(resetEnabled=!state.active,onReset={ PerformanceStats.instance.reset() })
         Text("状态接收 %.1f Hz · APP状态提交 %.1f Hz".format(state.receiveHz,state.renderHz),color=TextPrimary,fontSize=12.sp)
         Text("累计 ${state.elapsedS/60} 分钟 · 前台 ${state.foregroundS/60} 分钟 · 后台次数 ${state.interruptions}",color=TextSecondary,fontSize=11.sp)
         Text("主线程队列最大延迟 ${state.maxMainDelayMs} ms · 丢失记录 ${state.lostRecords}",color=TextSecondary,fontSize=11.sp)
@@ -57,7 +50,7 @@ fun DiagnosticsPanel(vm: MainViewModel) {
         }
         ServerLogsPanel(vm)
         Text(state.note,color=WarnAmber,fontSize=11.sp)
-        Text("P95包含运动指令等待发送锁的时间，按1ms上取整；仅成功回执统计，失败另计。APP提交频率与接收频率分别计算，非屏幕GPU呈现帧率。语音识别、模型执行及视频时延待各端独立计时。",color=TextSecondary,fontSize=10.sp)
+        Text("P95包含运动指令等待发送锁的时间，按1ms上取整，是保守上界；仅成功回执入直方图，失败单列。开始记录会清零并作为本次记录基线；设置页遮挡操控页期间不产生新运动样本，记录进行中不能清零。APP提交频率与接收频率分别计算，非屏幕GPU呈现帧率。语音识别、模型执行及视频时延待各端独立计时。",color=TextSecondary,fontSize=10.sp)
         if (exportMessage.isNotEmpty()) Text(exportMessage,color=AccentBlue,fontSize=11.sp)
     }
 }

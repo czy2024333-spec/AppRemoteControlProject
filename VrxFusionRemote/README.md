@@ -29,6 +29,8 @@
 
 完整启动命令与逐项检查见 [本版使用与复测](界面动效_使用与复测_v0.9.3.md)，自动化结果和现场限制见 [本版验证报告](验证报告_v0.9.3.md)。三机操纵操作继续参照 [v0.9.0三机联调说明](使用与三机联调_v0.9.0.md)。
 
+P95 的屏上读数、清零与导出汇总口径见 [P95 出数说明](P95出数_面板与落盘_使用与复测_v0.9.3.md)。
+
 ## 打开与编译源码
 
 Android Studio打开本目录（含 `settings.gradle.kts`），Gradle JDK选择17，使用项目Gradle Wrapper。minSdk29（Android10），targetSdk34。安装Android SDK34和Build Tools34.0.0，等待依赖同步，再运行 `app`。

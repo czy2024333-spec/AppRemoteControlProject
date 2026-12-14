@@ -111,6 +111,7 @@ class FlightDiagnostics(private val context: Context,private val scope: Coroutin
                     emit(buildJsonObject {
                         put("type","sample"); put("elapsed_s",view.value.elapsedS); put("foreground_s",view.value.foregroundS)
                         put("ack_successes_total",ack.successes); put("ack_failures_total",ack.failures)
+                        put("ack_attempts_total",ack.attempts); put("ack_max_ms",ack.maxMs)
                         ack.p95Ms?.let { put("ack_p95_upper_ms",it) }; put("receive_hz",receive); put("compose_commit_hz",render)
                         put("pss_kb",Debug.getPss()); put("java_heap_bytes",Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())
                         put("cpu_one_core_percent",(cpu-previousCpu)*100.0/maxOf(1,cpuAt-previousCpuAt))
@@ -124,7 +125,14 @@ class FlightDiagnostics(private val context: Context,private val scope: Coroutin
     suspend fun finish() {
         if (!view.value.active) return
         ticker?.cancelAndJoin()
+        // 导出文件必须自带P95汇总：审核时不能回读10秒采样反推，也不能只依赖真机日志。
+        val ack=client?.performance?.snapshot()
         emit(buildJsonObject { put("type","end"); put("elapsed_s",(monoMs()-started)/1000); put("lost_records",lost.get())
+            ack?.let { s ->
+                put("ack_attempts_total",s.attempts); put("ack_successes_total",s.successes)
+                put("ack_failures_total",s.failures); put("ack_max_ms",s.maxMs)
+                s.p95Ms?.let { put("ack_p95_upper_ms",it) }
+            }
             put("acceptance","PENDING_JOINT_REVIEW") })
         records?.close(); writer?.join()
         handler.removeCallbacksAndMessages(null); probePending.set(false)

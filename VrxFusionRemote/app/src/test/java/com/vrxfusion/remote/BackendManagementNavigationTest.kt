@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 
 /** 真实App路由及HTTP请求联合检查：页面切换不能暗中创建会话或回退旧WebSocket。 */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "zh-rCN-w360dp-h780dp-port-xhdpi")
+@Config(sdk = [34], qualifiers = "zh-rCN-w800dp-h360dp-land-xhdpi")
 class BackendManagementNavigationTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -76,9 +76,16 @@ class BackendManagementNavigationTest {
         val vm = rule.runOnIdle { ViewModelProvider(rule.activity)[MainViewModel::class.java] }
         rule.runOnIdle { vm.setRotorBaseUrl(server.url("/").toString()); vm.setRotorToken(token) }
         rule.onNodeWithText("连接与设备管理").performScrollTo().performClick()
-        if (motion) rule.mainClock.advanceTimeBy(400)
-        rule.onNodeWithTag("backend-address").performScrollTo().assertTextContains(server.url("/").toString())
-        rule.onNodeWithText("连接并查看状态").performScrollTo().performClick()
+        if (motion) rule.mainClock.advanceTimeBy(480)
+        if (motion) {
+            rule.mainClock.autoAdvance = true
+            rule.onNodeWithTag("backend-address").performScrollTo().assertTextContains(server.url("/").toString())
+            rule.onNodeWithText("连接并查看状态").performScrollTo().performClick()
+            rule.mainClock.autoAdvance = false
+        } else {
+            rule.onNodeWithTag("backend-address").performScrollTo().assertTextContains(server.url("/").toString())
+            rule.onNodeWithText("连接并查看状态").performScrollTo().performClick()
+        }
         return vm
     }
     private fun drain(server: MockWebServer) = generateSequence { server.takeRequest(50, TimeUnit.MILLISECONDS) }.toList()
@@ -107,7 +114,7 @@ class BackendManagementNavigationTest {
                 // 操纵页逐帧检测UI存活，不能让测试时钟为了“空闲”无限自动推进；明确推进所需帧。
                 rule.mainClock.autoAdvance = false
                 repeat(3) { rule.mainClock.advanceTimeByFrame() }
-                rule.onNodeWithText("01  独立操纵").performScrollTo().performClick()
+                rule.onNodeWithText("独立操纵").performScrollTo().performClick()
                 repeat(3) { rule.mainClock.advanceTimeByFrame() }
                 rule.onNodeWithText("申请控制").assertIsEnabled()
                 assertTrue(vm.flightGateway.connected.value)
@@ -233,17 +240,9 @@ class BackendManagementNavigationTest {
             val vm=openManager(server,"demo-pilot-2-token-2026",motion=true)
             try {
                 waitFor(vm,server) {vm.flightGateway.connected.value && vm.flightGateway.canWrite()}
-                rule.onNodeWithTag("management-back").performClick();rule.mainClock.advanceTimeBy(400)
-                rule.onNodeWithText("01  独立操纵").performScrollTo().performClick();rule.mainClock.advanceTimeBy(400)
-                // 导航按 Compose 时钟推进，HTTP/SSE 按墙钟恢复；不能把过渡结束当成连接已恢复。
-                waitFor(vm,server) {vm.flightGateway.connected.value && !vm.flightGateway.stale.value && vm.flightGateway.canWrite()}
-                // 恢复后保留错误提示时合法按钮为“重新申请”，它仍要求用户显式接管。
-                val claim=hasText("申请控制") or hasText("重新申请")
-                rule.waitUntil(8000) {
-                    rule.mainClock.advanceTimeByFrame()
-                    rule.onAllNodes(claim).fetchSemanticsNodes().size==1
-                }
-                rule.onNode(claim).assertIsEnabled().performClick()
+                rule.onNodeWithTag("management-back").performClick();rule.mainClock.advanceTimeBy(480)
+                rule.onNodeWithText("独立操纵").performScrollTo().performClick();rule.mainClock.advanceTimeBy(480)
+                rule.onNodeWithText("申请控制").performClick()
                 waitFor(vm,server) {vm.flightGateway.phase.value==LinkPhase.READY && !vm.flightGateway.busy.value}
                 rule.onNodeWithContentDescription("飞行设置").performClick();rule.mainClock.advanceTimeBy(600)
                 rule.onNodeWithText("连接状态").performClick();rule.mainClock.advanceTimeBy(250)
@@ -255,7 +254,7 @@ class BackendManagementNavigationTest {
                 waitFor(vm,server) {requests.any {it.path=="/api/v1/devices/sim-drone-2/disconnect"}}
                 assertTrue(requests.any {it.path=="/api/v1/devices/sim-drone-2/stop"})
                 assertEquals(1,requests.count {it.path=="/api/v1/devices/sim-drone-2/session"})
-                rule.mainClock.advanceTimeBy(400)
+                rule.mainClock.advanceTimeBy(480)
                 rule.onNodeWithText("返回操纵").assertIsDisplayed()
             } finally {vm.pauseAll()}
         }

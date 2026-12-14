@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ 系统闪屏画布为 288dp，四周 inset 92dp 后标志保持 104dp 与 Compose 首帧同位 -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_mark"
+    android:inset="92dp" />

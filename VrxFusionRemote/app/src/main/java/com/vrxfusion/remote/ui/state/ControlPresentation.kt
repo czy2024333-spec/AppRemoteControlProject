@@ -11,7 +11,7 @@ fun ControlUi.headerStatus(): ControlStatus = when (stage) {
     ControlStage.RECOVERING -> ControlStatus(null, "边界恢复", NoticeTone.DANGER)
     ControlStage.RELEASE, ControlStage.PROTECTED -> ControlStatus(null, "保护锁定", NoticeTone.DANGER)
     ControlStage.CAPABILITY_UNAVAILABLE -> ControlStatus(null, "能力待确认", NoticeTone.WARNING)
-    ControlStage.READ_ONLY -> ControlStatus(null, "只读", NoticeTone.WARNING)
+    ControlStage.READ_ONLY -> ControlStatus(null, "只读", NoticeTone.NORMAL)
     ControlStage.REQUESTING -> ControlStatus(ControlStep.REQUEST, "握手中", NoticeTone.NORMAL)
     ControlStage.NEUTRAL -> ControlStatus(ControlStep.OBSERVE, "需归中", NoticeTone.WARNING)
     ControlStage.OBSERVING -> ControlStatus(ControlStep.OBSERVE, "观察中", NoticeTone.NORMAL)

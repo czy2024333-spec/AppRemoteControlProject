@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="104dp"
+    android:height="104dp"
+    android:viewportWidth="104"
+    android:viewportHeight="104">
+
+    <!-- 80dp 暗玻璃底板，居中于 104dp 画布（12..92） -->
+    <path
+        android:fillColor="@color/brand_tile"
+        android:pathData="M32,12 H72 A20,20 0 0 1 92,32 V72 A20,20 0 0 1 72,92 H32 A20,20 0 0 1 12,72 V32 A20,20 0 0 1 32,12 Z" />
+
+    <!-- 机臂 X -->
+    <path
+        android:strokeColor="#DEDEE2"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M38,38 L66,66 M66,38 L38,66" />
+
+    <!-- 四个空心旋翼环：圆心 (38,38)、(66,38)、(66,66)、(38,66)，半径 7、描边 2、内半径 6 -->
+    <path
+        android:strokeColor="#F4F4F6"
+        android:strokeWidth="2"
+        android:fillColor="@color/brand_tile"
+        android:pathData="M31,38 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path
+        android:strokeColor="#F4F4F6"
+        android:strokeWidth="2"
+        android:fillColor="@color/brand_tile"
+        android:pathData="M59,38 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path
+        android:strokeColor="#F4F4F6"
+        android:strokeWidth="2"
+        android:fillColor="@color/brand_tile"
+        android:pathData="M59,66 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path
+        android:strokeColor="#F4F4F6"
+        android:strokeWidth="2"
+        android:fillColor="@color/brand_tile"
+        android:pathData="M31,66 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+
+    <!-- 中心点：圆心 (52,52)，半径 5 -->
+    <path
+        android:fillColor="#F4F4F6"
+        android:pathData="M47,52 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

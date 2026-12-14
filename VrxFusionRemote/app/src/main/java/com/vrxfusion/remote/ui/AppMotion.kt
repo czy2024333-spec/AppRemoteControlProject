@@ -9,6 +9,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -38,23 +39,6 @@ object AppMotion {
     const val SHEET_CLOSE_MS=250
     val ease=CubicBezierEasing(.22f,.80f,.24f,1f)
     val sheetCloseEase=CubicBezierEasing(.32f,0f,.45f,1f)
-
-    // ---- D4/D5 状态反馈：全仓统一，不再由各文件各写一套 ----
-    /** 数值变化时的填充色闪烁，要求 250 ms。 */
-    const val READOUT_FLASH_MS=250
-    /** FMA 描边：先保持 900 ms 再淡出 300 ms，合计 1.2 s。 */
-    const val FMA_BORDER_HOLD_MS=900
-    const val FMA_BORDER_FADE_MS=300
-    const val FMA_BORDER_MS=FMA_BORDER_HOLD_MS+FMA_BORDER_FADE_MS
-    /** 告警呼吸单程 1.3 s，配合 RepeatMode.Reverse 构成 2.6 s 整周期。 */
-    const val ALERT_BREATH_MS=1300
-    const val ALERT_BREATH_MS_FULL=ALERT_BREATH_MS*2
-    /** 呼吸幅度 13%：最低亮度取 0.87。 */
-    const val ALERT_BREATH_SCALE=.87f
-    /** 首页条目按压提亮与箭头右移，要求 100 ms。 */
-    const val ROW_PRESS_MS=100
-    const val ROW_PRESS_LIFT=.15f
-    const val ROW_PRESS_ARROW_DP=6
 }
 
 /** 跟随Android系统关闭动画设置，运行中切换也会立即结束当前过渡。 */
@@ -176,16 +160,12 @@ fun rememberMotionSheet(open: Boolean): MotionSheetState {
     return MotionSheetState(open || retained,progress.value.coerceIn(0f,1f),open && !settling && progress.value>=.999f)
 }
 
-/**
- * 按下即缩放，回调仍由原clickable即时执行；不延迟、排队或重复发送指令。
- *
- * D3 起收敛到统一的 [pressScale]：保留原有 0.975 缩放与 spring 手感、下沉为 0，
- * 因此首页条目 / 设置分类的观感与 v0.9.3 基线一致，只是全仓不再有两套按压实现。
- */
+/** 按下即缩放，回调仍由原clickable即时执行；不延迟、排队或重复发送指令。 */
 @Composable
-fun Modifier.motionPress(source: MutableInteractionSource): Modifier =
-    pressScale(
-        source = source,
-        spec = PressScaleSpec(scale = .975f, sinkDp = 0f),
-        animationSpec = spring(dampingRatio = .85f, stiffness = 650f),
-    )
+fun Modifier.motionPress(source: MutableInteractionSource): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val enabled=LocalAppMotionEnabled.current
+    val scale by animateFloatAsState(if (pressed && enabled) .975f else 1f,
+        animationSpec=if (enabled) spring(dampingRatio=.85f,stiffness=650f) else snap(),label="press-scale")
+    return graphicsLayer {scaleX=scale;scaleY=scale}
+}

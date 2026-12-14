@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 启动封面：深蓝底 + 居中无人机图标，APP 冷启动瞬间显示 -->
+<!-- Android 10/11 启动封面：纯黑背景 + 居中 104dp 品牌标志，与 Compose 首帧逐像素对位 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/ic_launcher_background" />
+    <item android:drawable="@color/brand_bg" />
     <item
-        android:drawable="@drawable/ic_launcher_foreground"
+        android:drawable="@drawable/splash_mark"
         android:gravity="center"
-        android:width="120dp"
-        android:height="120dp" />
+        android:width="104dp"
+        android:height="104dp" />
 </layer-list>

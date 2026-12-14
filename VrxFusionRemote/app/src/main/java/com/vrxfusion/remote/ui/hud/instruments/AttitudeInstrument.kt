@@ -1,9 +1,5 @@
 package com.vrxfusion.remote.ui.hud.instruments
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -29,18 +25,13 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import com.vrxfusion.remote.rotorpy.AttitudeAngles
 import com.vrxfusion.remote.rotorpy.AttitudeMath
-import com.vrxfusion.remote.ui.LocalAppMotionEnabled
 import com.vrxfusion.remote.ui.hud.HudModel
-import com.vrxfusion.remote.ui.theme.HudSurface
 import com.vrxfusion.remote.ui.theme.SurfaceDark
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.ui.theme.TextSecondary
-import com.vrxfusion.remote.ui.theme.WarnAmber
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-
-internal fun wrapBank(angle: Float): Float = ((angle + 180f) % 360f + 360f) % 360f - 180f
 
 @Composable
 internal fun HudAttitude(model: State<HudModel>, opacity: Float, modifier: Modifier) {
@@ -48,43 +39,30 @@ internal fun HudAttitude(model: State<HudModel>, opacity: Float, modifier: Modif
     AttitudePanel(attitude, opacity, modifier)
 }
 
-/** 失效会取消当前动画并冻结已绘制角度。首个有效样本直接定位。 */
+/** 球面和数字取同一帧姿态，失效时保留上次有效球面并亮旗。 */
 @Composable
 private fun AttitudePanel(angles: AttitudeAngles?, opacity: Float, modifier: Modifier) {
-    val animation = remember {
-        val start = angles?.let { Offset(it.rollDeg.toFloat(), it.pitchDeg.toFloat()) } ?: Offset.Zero
-        Animatable(start, Offset.VectorConverter)
+    val latest = angles?.let { Offset(it.rollDeg.toFloat(), it.pitchDeg.toFloat()) }
+    var lastValid by remember { mutableStateOf(latest) }
+    SideEffect {
+        if (latest != null) lastValid = latest
     }
-    var hasSample by remember { mutableStateOf(angles != null) }
-    val motion = LocalAppMotionEnabled.current
-    LaunchedEffect(angles?.rollDeg, angles?.pitchDeg, motion) {
-        if (angles != null) {
-            val current = animation.value
-            val nearestRoll = current.x + wrapBank(angles.rollDeg.toFloat() - current.x)
-            val target = Offset(
-                AttitudeMath.stableAngle(current.x, nearestRoll.toDouble()),
-                AttitudeMath.stableAngle(current.y, angles.pitchDeg)
-            )
-            if (motion && hasSample) animation.animateTo(target, tween(120, easing = LinearEasing)) else animation.snapTo(target)
-            hasSample = true
-        }
-    }
+    val face = latest ?: lastValid
     Column(
-        modifier.testTag("attitude-panel").clip(RoundedCornerShape(12.dp))
-            .background(HudSurface.copy(alpha = HudSurface.alpha * opacity)).padding(4.dp),
+        modifier.testTag("attitude-panel"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val diameter = minOf(maxWidth, maxHeight, 104.dp)
-            AttitudeFace(animation.asState(), hasSample, Modifier.size(diameter)
+            AttitudeFace(rememberUpdatedState(face ?: Offset.Zero), face != null, Modifier.size(diameter)
                 .alpha(if (angles == null) opacity * .35f else opacity))
             if (angles == null) InstrumentFlag("姿态 N/A", "attitude-invalid-flag")
         }
         if (angles == null) {
             Spacer(Modifier.height(30.dp))
         } else {
-            Column(Modifier.height(30.dp).background(readoutSurface(opacity), RoundedCornerShape(5.dp))
-                .padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.heightIn(min = 34.dp).background(readoutSurface(opacity), RoundedCornerShape(8.dp))
+                .padding(horizontal = 7.dp, vertical = 2.dp), horizontalAlignment = Alignment.Start) {
                 Text("横滚 %.1f°".format(Locale.ROOT, angles.rollDeg), color = TextPrimary, fontSize = 11.sp,
                     lineHeight = 15.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
                 Text("俯仰 %.1f°".format(Locale.ROOT, angles.pitchDeg), color = TextPrimary, fontSize = 11.sp,
@@ -128,19 +106,19 @@ private fun AttitudeFace(angles: State<Offset>, hasSample: Boolean, modifier: Mo
                 val value = angles.value
                 rotate(-value.x, pivot = center) {
                     translate(top = AttitudeMath.horizonY(height, value.y.toDouble())) {
-                        drawRect(Color(0xFF1D4E89), Offset(-width, -2 * height), Size(3 * width, 2 * height))
-                        drawRect(Color(0xFF5A4326), Offset(-width, 0f), Size(3 * width, 2 * height))
+                    drawRect(Color(0xFF28465F), Offset(-width, -2 * height), Size(3 * width, 2 * height))
+                    drawRect(Color(0xFF473929), Offset(-width, 0f), Size(3 * width, 2 * height))
                         drawLine(Color.White, Offset(-width, 0f), Offset(2 * width, 0f), 2.dp.toPx())
                         ladder.forEach { (start, end) -> drawLine(Color.White.copy(alpha = .72f), start, end, 1.dp.toPx()) }
                     }
-                    drawPath(bankPointer, WarnAmber)
+                    drawPath(bankPointer, TextPrimary)
                 }
             }
             bankTicks.forEach { (start, end) -> drawLine(TextSecondary, start, end, 1.dp.toPx()) }
-            drawLine(WarnAmber, center - Offset(width * .28f, 0f), center - Offset(width * .08f, 0f), 2.dp.toPx())
-            drawLine(WarnAmber, center + Offset(width * .08f, 0f), center + Offset(width * .28f, 0f), 2.dp.toPx())
-            drawCircle(WarnAmber, 2.dp.toPx(), center)
-            drawCircle(TextSecondary, (radius - 1.dp.toPx()).coerceAtLeast(0f), center, style = Stroke(1.dp.toPx()))
+            drawLine(TextPrimary, center - Offset(width * .28f, 0f), center - Offset(width * .08f, 0f), 2.dp.toPx())
+            drawLine(TextPrimary, center + Offset(width * .08f, 0f), center + Offset(width * .28f, 0f), 2.dp.toPx())
+            drawCircle(TextPrimary, 2.dp.toPx(), center)
+            drawCircle(TextSecondary.copy(alpha = .58f), (radius - 1.dp.toPx()).coerceAtLeast(0f), center, style = Stroke(1.dp.toPx()))
         }
     })
 }

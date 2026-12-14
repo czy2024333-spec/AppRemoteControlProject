@@ -10,6 +10,7 @@ import androidx.compose.runtime.structuralEqualityPolicy
 import com.vrxfusion.remote.rotorpy.BoundaryRecovery
 import com.vrxfusion.remote.rotorpy.RotorState
 import com.vrxfusion.remote.unified.UnifiedDeviceState
+import java.util.Locale
 
 /** 仪表各自读取所需的状态，HUD 容器只持有引用。 */
 @Stable
@@ -27,7 +28,9 @@ internal data class HudControlSignals(
     val boundary: BoundaryRecovery?,
     val protectionReason: String?,
     val deviceId: String?,
-    val simulated: Boolean
+    val simulated: Boolean,
+    val online: Boolean,
+    val selectedSource: String
 )
 
 /** 控制层只看保护阈值和判定，恢复过程中的实测值仍属于遥测。 */
@@ -38,7 +41,9 @@ internal fun RotorState?.hudControlSignals() = HudControlSignals(
     ),
     protectionReason = this?.protection_reason,
     deviceId = this?.device_id?.takeIf { it.isNotBlank() },
-    simulated = this?.data_source == "simulation_truth"
+    simulated = this?.data_source == "simulation_truth",
+    online = this?.online == true,
+    selectedSource = this?.selected_source?.takeIf { it.isNotBlank() }?.uppercase(Locale.ROOT) ?: "未选通路"
 )
 
 @Composable

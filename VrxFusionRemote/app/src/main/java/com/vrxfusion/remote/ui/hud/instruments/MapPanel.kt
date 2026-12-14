@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,11 +34,9 @@ import com.vrxfusion.remote.ui.fleetViewport
 import com.vrxfusion.remote.ui.shortAircraftId
 import com.vrxfusion.remote.ui.hud.HudModel
 import com.vrxfusion.remote.ui.hud.HudTelemetry
-import com.vrxfusion.remote.ui.theme.AccentBlue
 import com.vrxfusion.remote.ui.theme.HudSurface
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.ui.theme.TextSecondary
-import com.vrxfusion.remote.ui.theme.WarnAmber
 import com.vrxfusion.remote.unified.UnifiedDeviceState
 import com.vrxfusion.remote.unified.Vec3Value
 import java.util.Locale
@@ -77,10 +77,11 @@ private fun PositionMap(
         .clickable(enabled = position != null, role = Role.Button,
             onClickLabel = if (near) "恢复轨迹总览" else "放大当前位置") { focused = !focused }
         .semantics { stateDescription = mode }.testTag("position-panel")) {
-        Column(Modifier.fillMaxSize().alpha(opacity).background(HudSurface).padding(6.dp),
+        Column(Modifier.fillMaxSize().alpha(opacity).background(HudSurface).padding(7.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            // 地图只用有效的本机位置定位，其他成员保留各自的有效性判断。
-            Canvas(Modifier.weight(1f).fillMaxWidth().clipToBounds().background(Color(0x40101D2B)).testTag("position-map")) {
+            Text("+X ↑", color=TextSecondary,fontSize=11.sp,lineHeight=12.sp,fontFamily=FontFamily.Monospace,
+                modifier=Modifier.testTag("map-world-axis"))
+            Canvas(Modifier.weight(1f).fillMaxWidth().clipToBounds().testTag("position-map")) {
                 val padding = if (near) 0f else 8.dp.toPx()
                 fun point(x: Double,y: Double): Offset {
                     val p=viewport.project(x,y,size.width,size.height,padding)
@@ -95,30 +96,34 @@ private fun PositionMap(
                 val endX=ceil((viewport.centerX+halfX)/grid).toLong()
                 val startY=floor((viewport.centerY-halfY)/grid).toLong()
                 val endY=ceil((viewport.centerY+halfY)/grid).toLong()
-                for (i in startX..endX) drawLine(Color(0xFF303B47),
+                val gridColor = TextSecondary.copy(alpha = .15f)
+                for (i in startX..endX) drawLine(gridColor,
                     point(i*grid,viewport.centerY-halfY),point(i*grid,viewport.centerY+halfY))
-                for (i in startY..endY) drawLine(Color(0xFF303B47),
+                for (i in startY..endY) drawLine(gridColor,
                     point(viewport.centerX-halfX,i*grid),point(viewport.centerX+halfX,i*grid))
-                if (position != null) drawCircle(TextSecondary, 2.dp.toPx(), point(0.0, 0.0))
                 if (validTrail.size > 1) {
                     val path=Path(); validTrail.forEachIndexed { i,p -> val pixel=point(p.first,p.second)
                         if (i == 0) path.moveTo(pixel.x,pixel.y) else path.lineTo(pixel.x,pixel.y) }
-                    drawPath(path,AccentBlue,style=Stroke(2.dp.toPx()))
+                    drawPath(path,TextSecondary,style=Stroke(1.5.dp.toPx()))
                 }
-                if (members.isNotEmpty()) markers.forEach { drawFleetMarker(it,point(it.position.x,it.position.y),edge=true) }
+                if (members.isNotEmpty()) markers.forEach {
+                    // 本机用双环区分，其他机用编号区分，失效成员显示空心标记。
+                    val markerColor = if (it.self && it.fresh) TextPrimary else TextSecondary
+                    drawFleetMarker(it,point(it.position.x,it.position.y),edge=true,color=markerColor)
+                }
                 else position?.let { (x, y) ->
                     val p = point(x, y)
-                    drawCircle(WarnAmber, 4.dp.toPx(), p)
+                    drawCircle(TextPrimary, 3.5.dp.toPx(), p)
                     if (yawDeg != null) {
                         val yaw = Math.toRadians(yawDeg)
-                        drawLine(WarnAmber, p, p + Offset(-sin(yaw).toFloat(), -cos(yaw).toFloat()) * 8.dp.toPx(), 2.dp.toPx())
+                        drawLine(TextPrimary, p, p + Offset(-sin(yaw).toFloat(), -cos(yaw).toFloat()) * 8.dp.toPx(), 1.5.dp.toPx())
                     }
                 }
             }
             if (members.isEmpty()) {
                 if (coordinates != null && showOwnCoordinates) {
                     Text("X %.2f  Y %.2f".format(Locale.ROOT, coordinates.x, coordinates.y),
-                        color=TextPrimary,fontSize=9.sp,lineHeight=10.sp,fontFamily=FontFamily.Monospace)
+                        color=TextPrimary,fontSize=11.sp,lineHeight=13.sp,fontFamily=FontFamily.Monospace)
                 }
                 Text("${gridLabel}m/格", color=TextPrimary,fontSize=9.sp,lineHeight=10.sp)
             } else members.sortedBy { it.device_id }.forEach { member ->
@@ -130,11 +135,12 @@ private fun PositionMap(
                 } else {
                     "${shortAircraftId(member.device_id)}本机"
                 }
-                Text(label,fontSize=8.sp,lineHeight=9.sp,maxLines=1,
-                    overflow=TextOverflow.Ellipsis,color=if (!valid) Color.Gray else if (member.device_id==selfId) WarnAmber else TextPrimary,
+                Text(label,fontSize=9.sp,lineHeight=11.sp,maxLines=1,fontFamily=FontFamily.Monospace,
+                    overflow=TextOverflow.Ellipsis,color=if (!valid) TextSecondary else TextPrimary,
+                    fontWeight=if (member.device_id==selfId) FontWeight.SemiBold else FontWeight.Normal,
                     modifier=Modifier.testTag("fleet-coordinate-${member.device_id}"))
             }
         }
-        if (position == null) InstrumentFlag("本机位置 N/A", "map-invalid-flag", Modifier.padding(6.dp))
+        if (position == null) InstrumentFlag("本机位置 N/A", "map-invalid-flag", Modifier.align(Alignment.Center).padding(6.dp))
     }
 }

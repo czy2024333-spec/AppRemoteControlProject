@@ -15,6 +15,7 @@ import com.vrxfusion.remote.ui.state.deriveControlUi
 import com.vrxfusion.remote.ui.state.headerStatus
 import com.vrxfusion.remote.ui.theme.VrxTheme
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +29,24 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ControlStagePreviewTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun appEntersTheBlackCockpitWithoutInventingTelemetryOrVideo() {
+        rule.setContent { VrxTheme { App(motionEnabled = false) } }
+        // 实际操纵页每帧检查触摸存活，测试按需推进时钟。
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("独立操纵").performClick()
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithText("尚未连接后端").assertIsDisplayed()
+        rule.onNodeWithTag("video-viewport-status").assertTextEquals("UE 画面未接入")
+        rule.onNodeWithTag("data-quality").assertTextContains("数据质量未知", substring = true).assertIsDisplayed()
+        rule.onNodeWithTag("heading-invalid-flag").assertIsDisplayed()
+        rule.onNodeWithTag("heading-readout").assertDoesNotExist()
+        rule.onNodeWithTag("central-hud").assertDoesNotExist()
+        rule.onNodeWithText("停止").assertIsNotEnabled()
+        val screenshot = capture("00-app-cockpit-offline")
+        assertEquals(android.graphics.Color.BLACK, screenshot.getPixel(screenshot.width / 2, screenshot.height / 2))
+        screenshot.recycle()
+    }
 
     @Test fun captureStagesInTheActualCockpitLayout() {
         val observing = ControlSnapshot(
@@ -67,7 +86,7 @@ class ControlStagePreviewTest {
             val control = deriveControlUi(snapshot)
             if (control.notice.actionEnabled) action.assertIsEnabled() else action.assertIsNotEnabled()
             rule.onNodeWithTag("control-stage-strip").assertIsDisplayed().assertTextContains(control.headerStatus().label)
-            capture(file)
+            capture(file).recycle()
         }
         rule.runOnIdle { current.value = observing.copy(protectAvailable = false) }
         rule.onNodeWithText("停止").assertIsEnabled()
@@ -76,18 +95,18 @@ class ControlStagePreviewTest {
         val left = rule.onNodeWithTag("left-stick-panel")
         left.performTouchInput { down(center) }
         rule.onNodeWithTag("input-block-chip").assertIsDisplayed().assertTextContains("未接管")
-        capture("07-blocked-stick")
+        capture("07-blocked-stick").recycle()
         left.performTouchInput { up() }
         rule.onNodeWithTag("input-block-chip").assertDoesNotExist()
     }
 
-    private fun capture(name: String) {
+    private fun capture(name: String): Bitmap {
         val file = File("build/control-stage-preview/$name.png")
         file.parentFile?.mkdirs()
         val bitmap = rule.runOnIdle {
             rule.activity.findViewById<View>(android.R.id.content).drawToBitmap(Bitmap.Config.ARGB_8888)
         }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
+        return bitmap
     }
 }

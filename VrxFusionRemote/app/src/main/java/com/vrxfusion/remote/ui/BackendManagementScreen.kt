@@ -33,7 +33,7 @@ fun BackendManagementScreen(vm: MainViewModel, onBack: () -> Unit, returnLabel: 
     BackendManagementContent(info, directory, snapshot, connected, running, hz, error,
         memberFresh = { repository.fresh(it) }, onBack = onBack, returnLabel = returnLabel) {
         // 与操纵设置使用同一个连接入口。连接仅准备观察链路，申请控制仍由操纵页主动发起。
-        ConnectionPanel(vm, running, connected, vm::connectRotor, vm::pauseRotor)
+        ConnectionPanel(vm, running, vm::connectRotor, vm::pauseRotor)
     }
 }
 
@@ -54,7 +54,7 @@ fun BackendManagementContent(
         hasHistory -> "已断开 · 下方仅为历史信息"
         else -> "尚未连接后端"
     }
-    Column(Modifier.fillMaxSize().background(BgDark).safeDrawingPadding().padding(16.dp),
+    Column(Modifier.fillMaxSize().background(BgDark).windowInsetsPadding(flightSafeInsets()).imePadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // iOS 内联导航栏：返回在左、标题居中；返回文案仍随来源页变化。
         Box(Modifier.fillMaxWidth().heightIn(min = 44.dp), contentAlignment = Alignment.Center) {

@@ -18,6 +18,6 @@ val TextPrimary = Color(0xFFFFFFFF)   // label
 val TextSecondary = Color(0xFFA1A1A8) // secondaryLabel
 val OnlineDot = Color(0xFF30D158)
 val OfflineDot = Color(0xFF636366)
-val EstopRed = Color(0xFFE5352C)      // 破坏性/紧急操作：停止
+val EstopRed = Color(0xFFE03028)      // 实心停止键，白字对比度超过 4.5∶1
 val Separator = Color(0xFF38383A)     // separator
 val TertiaryFill = Color(0xFF3A3A3C)  // 列表行按下高亮

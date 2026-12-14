@@ -95,12 +95,7 @@ class AppRequirementsTest {
         rule.onNodeWithTag("vertical-speed-invalid-flag").assertIsDisplayed()
         rule.onNodeWithTag("map-invalid-flag", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithText("X 7.12  Y 8.34 m").assertDoesNotExist()
-        // D4 起数据质量改为 MODE / SRC / DATA 三格，失效原因单独成块。
-        rule.onNodeWithTag("data-quality-invalid").assertIsDisplayed()
-        rule.onNodeWithText("状态未更新").assertIsDisplayed()
-        rule.onNodeWithTag("fma-mode").assertIsDisplayed()
-        rule.onNodeWithTag("fma-data").assertIsDisplayed()
-        rule.onNodeWithText("数据质量未知").assertIsDisplayed()
+        rule.onNodeWithText("状态未更新 · 数据质量未知").assertIsDisplayed()
         rule.onNodeWithText("停止").assertIsNotEnabled()
     }
     @Test fun readyCannotHideFailedActionAndAckDoesNotMeanCompleted() {

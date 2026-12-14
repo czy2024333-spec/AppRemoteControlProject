@@ -19,8 +19,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -28,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vrxfusion.remote.ui.theme.BgDark
 import com.vrxfusion.remote.video.*
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -36,7 +35,7 @@ import java.util.concurrent.atomic.AtomicReference
 @Composable
 fun TestVideoViewport(source: VideoSource,settings: VideoSettings,code: String,onStatus: (String,Boolean)->Unit) {
     val currentStatus by rememberUpdatedState(onStatus)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF141B24),Color(0xFF0D131B))))) {
+    Box(Modifier.fillMaxSize().background(BgDark)) {
         when(source) {
             VideoSource.NONE -> Unit
             VideoSource.PHONE -> PhoneVideoPreview(settings.frontCamera,

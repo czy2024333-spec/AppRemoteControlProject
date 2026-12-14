@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Vrx" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#0B1E33</item>
-        <item name="android:navigationBarColor">#101418</item>
+    <style name="Theme.Vrx.Base" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/brand_bg</item>
+        <item name="android:statusBarColor">@color/brand_bg</item>
+        <item name="android:navigationBarColor">@color/brand_bg</item>
         <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.Vrx" parent="Theme.Vrx.Base">
         <item name="android:windowBackground">@drawable/splash_background</item>
     </style>
 </resources>

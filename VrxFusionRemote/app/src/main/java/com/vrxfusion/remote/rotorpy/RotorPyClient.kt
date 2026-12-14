@@ -87,7 +87,7 @@ data class StickSnapshot(val rx: Float = 0f, val ry: Float = 0f, val lx: Float =
 }
 
 /** 单机直联：SSE 只读；用户主动申请时才建会话、切换、真实归中。所有POST串行，运动不重试。 */
-class RotorPyClient(var baseUrl: String = "http://10.0.2.2:8765", var token: String = "demo-app-token-2026") {
+class RotorPyClient(var baseUrl: String = "http://192.168.1.100:8765", var token: String = "demo-app-token-2026") {
     @Volatile var expectedDeviceId: String?=null
     @Volatile var unifiedReceiptQueries=false
     private var lastP95LogTime = 0L // 单调时钟毫秒，仅用于P95日志限频。
@@ -650,7 +650,7 @@ fun connectionIssue(url: String, token: String): String? {
 fun explainConnection(e: Exception): String=when {
     e is HttpRejection && e.code == 401 -> "Token无效（401），请填写APP来源Token"
     e is HttpRejection && e.code == 404 -> "接口不匹配（404）：操纵页需要 --mode single；三机请用集群监控"
-    else -> "连接中断：${e.message ?: "请检查电脑IP、局域网及端口"}。\n注意：默认10.0.2.2仅供模拟器，真机请填电脑实际IPv4，或用adb reverse。"
+    else -> "连接中断：${e.message ?: "请检查电脑IP、局域网及端口"}。\n注意：真机请填电脑实际IPv4，或用adb reverse 把手机 localhost 转到电脑。"
 }
 /** HTTP共用层：不重试控制请求，不跟随重定向，Token不写入URL和日志。 */
 class BackendWire {

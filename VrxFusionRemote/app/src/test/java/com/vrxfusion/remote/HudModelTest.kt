@@ -11,9 +11,9 @@ import com.vrxfusion.remote.ui.hud.deriveHud
 import com.vrxfusion.remote.ui.hud.effectiveHudLevel
 import com.vrxfusion.remote.ui.hud.hudLayout
 import com.vrxfusion.remote.ui.HudDisplayLevel
-import com.vrxfusion.remote.ui.hud.instruments.wrapBank
 import com.vrxfusion.remote.ui.hud.instruments.readoutSurface
 import com.vrxfusion.remote.ui.qualityText
+import com.vrxfusion.remote.ui.theme.EstopRed
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.unified.OptionalMeasurement
 import com.vrxfusion.remote.unified.UnifiedDeviceState
@@ -62,18 +62,14 @@ class HudModelTest {
         ).qualityText())
     }
 
-    @Test fun narrowLayoutDropsMapBeforeReplacingTheAttitudeDial() {
+    @Test fun narrowLayoutHidesMapBeforeReplacingTheAttitudeDial() {
         fun plan(width: Int) = hudLayout(width.dp, true, 1f, true, true, true, centered = false)
-        // D6 把横屏摇杆基准从 128 dp 收到 104 dp，中央仪表可用宽度整体上移，
-        // 分档点随之右移：576 dp 仍可容纳地图，460 dp 才隐藏地图，400 dp 才退化为数值姿态。
-        assertEquals(248.dp, plan(784).centerWidth)
-        assertEquals(176.dp, plan(624).centerWidth)
-        assertEquals(128.dp, plan(576).mapWidth)
+        assertEquals(200.dp, plan(784).centerWidth)
+        assertEquals(128.dp, plan(624).centerWidth)
+        assertEquals(0.dp, plan(576).mapWidth)
         assertFalse(plan(576).numericAttitude)
-        assertEquals(0.dp, plan(460).mapWidth)
-        assertFalse(plan(460).numericAttitude)
+        assertTrue(plan(460).numericAttitude)
         assertTrue(plan(460).centerWidth >= 120.dp)
-        assertTrue(plan(400).numericAttitude)
     }
 
     @Test fun manualHudLevelSurvivesPhaseChangesAndAutoFollowsControl() {
@@ -84,14 +80,14 @@ class HudModelTest {
         assertEquals(HudDisplayLevel.L2, effectiveHudLevel(HudDisplayLevel.AUTO, true, false))
     }
 
-    @Test fun bankSmoothingTakesTheShortPathAcross180Degrees() {
-        assertEquals(2f, wrapBank(-179f - 179f), 0f)
-        assertEquals(-2f, wrapBank(179f - (-179f)), 0f)
-    }
-
     @Test fun numericReadoutRetainsContrastAtMinimumOpacityOverWhiteVideo() {
         val background = readoutSurface(.2f).compositeOver(Color.White)
         val ratio = (TextPrimary.luminance() + .05f) / (background.luminance() + .05f)
         assertTrue("亮视频上的数值对比度为 $ratio", ratio >= 4.5f)
+    }
+
+    @Test fun stopButtonWhiteTextRemainsReadableOnSolidRed() {
+        val contrast = (TextPrimary.luminance() + .05f) / (EstopRed.luminance() + .05f)
+        assertTrue("红色停止键白字对比度为 $contrast", contrast >= 4.5f)
     }
 }

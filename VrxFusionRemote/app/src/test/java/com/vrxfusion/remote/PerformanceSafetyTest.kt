@@ -18,7 +18,8 @@ class PerformanceSafetyTest {
         val result=stats.snapshot()
         assertEquals(95.0,result.p95Ms!!,0.0); assertEquals(101,result.attempts)
         assertEquals(100,result.successes); assertEquals(1,result.failures)
-        stats.reset(); assertNull(stats.snapshot().p95Ms)
+        assertEquals(100.0,result.maxMs,0.0)
+        stats.reset(); assertNull(stats.snapshot().p95Ms); assertEquals(0.0,stats.snapshot().maxMs,0.0)
     }
     @Test fun latencyHistogramIsConservativeAndBounded() {
         val stats=PerformanceStats()

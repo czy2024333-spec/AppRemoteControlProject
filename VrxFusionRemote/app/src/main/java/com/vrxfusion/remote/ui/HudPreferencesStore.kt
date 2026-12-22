@@ -40,16 +40,20 @@ object HudConfigCodec {
 /** 保存白名单显示字段和明确的回退点，旧版不透明度自动迁移。 */
 class HudPreferencesStore(context: Context) {
     private val preferences=context.applicationContext.getSharedPreferences("flight_hud",Context.MODE_PRIVATE)
-    fun load(): HudPreferences {
+    fun load(): HudPreferences = runCatching {
         preferences.getString("current_document",null)?.let {
-            return runCatching { HudConfigCodec.decode(it) }.getOrDefault(HudPreferences())
+            return@runCatching HudConfigCodec.decode(it)
         }
         val defaults=HudPreferences()
-        fun read(key: String,fallback: Float)=runCatching { preferences.getFloat(key,fallback) }.getOrDefault(fallback)
-        return HudPreferences(read("joystick",defaults.joystickOpacity),read("attitude",defaults.attitudeOpacity),
-            read("map",defaults.mapOpacity),read("position",defaults.positionOpacity)).normalized()
-    }
-    fun revision()=preferences.getLong("revision",0)
+        fun readOpacity(key: String, fallback: Float): Float = runCatching {
+            preferences.getFloat(key, fallback)
+        }.getOrDefault(fallback)
+        HudPreferences(readOpacity("joystick",defaults.joystickOpacity),
+            readOpacity("attitude",defaults.attitudeOpacity),readOpacity("map",defaults.mapOpacity),
+            readOpacity("position",defaults.positionOpacity)).normalized()
+    }.getOrDefault(HudPreferences())
+
+    fun revision()=runCatching { preferences.getLong("revision",0) }.getOrDefault(0)
     fun hasCheckpoint()=preferences.contains("checkpoint")
     fun save(value: HudPreferences): HudPreferences = value.normalized().also { v ->
         if (v!=load() || !preferences.contains("current_document"))
@@ -62,3 +66,4 @@ class HudPreferencesStore(context: Context) {
         return save(HudConfigCodec.decode(saved))
     }
 }
+

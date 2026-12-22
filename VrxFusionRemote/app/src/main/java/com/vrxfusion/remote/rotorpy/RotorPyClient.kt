@@ -87,10 +87,10 @@ data class StickSnapshot(val rx: Float = 0f, val ry: Float = 0f, val lx: Float =
 }
 
 /** 单机直联：SSE 只读；用户主动申请时才建会话、切换、真实归中。所有POST串行，运动不重试。 */
-class RotorPyClient(var baseUrl: String = "http://10.0.2.2:8765", var token: String = "demo-app-token-2026") {
+class RotorPyClient(var baseUrl: String = "http://192.168.1.100:8765", var token: String = "demo-app-token-2026") {
     @Volatile var expectedDeviceId: String?=null
     @Volatile var unifiedReceiptQueries=false
-    private var lastP95LogTime = 0L
+    private var lastP95LogTime = 0L // 单调时钟毫秒，仅用于P95日志限频。
     private data class DeviceRoute(val deviceId: String,val clusterId: String)
     @Volatile private var deviceRoute: DeviceRoute?=null
     /** 只在旧会话已释放后绑定；飞机编号不能随摇杆输入或地图选择而改变。 */
@@ -546,6 +546,18 @@ class RotorPyClient(var baseUrl: String = "http://10.0.2.2:8765", var token: Str
         clockOffset=if (now-clockFromAckAt>3000) lowerBound else maxOf(clockOffset,lowerBound)
         clockFromAckAt=now
     }
+    /**
+     * 真机logcat在国产ROM常被屏蔽，P95主输出是设置页面板与JSONL记录；此处只保留低频adb兜底。
+     * 用单调时钟限频，系统校时不会让日志忽快忽慢；5秒一次避免日志本身抬高被测时延。
+     */
+    private fun logP95IfDue() {
+        val now=monoMs()
+        if (now-lastP95LogTime<5000) return
+        lastP95LogTime=now
+        val s=performance.snapshot()
+        android.util.Log.i("P95_TEST","P95 ack attempts=${s.attempts} ok=${s.successes} fail=${s.failures} " +
+            "p95_upper_ms=${s.p95Ms ?: "-"} max_ms=${s.maxMs}")
+    }
     private fun signedLocked(path: String,discrete: Boolean,extra: JsonObject,version: Long=operationVersion.get(),generatedAt: Long=System.nanoTime(),requestAllowed: ()->Boolean={true}) {
         check(version==operationVersion.get()) { "操作已被安全动作中断" }
         val sid=sessionId ?: error("尚未建立控制会话")
@@ -582,14 +594,7 @@ class RotorPyClient(var baseUrl: String = "http://10.0.2.2:8765", var token: Str
 
                 if (path == "/api/input") {
                     // 成功样本已在上方按“指令生成→服务确认”记录一次，此处只做降频输出，避免重复计数。
-                    if (System.currentTimeMillis() - lastP95LogTime > 5000) {
-                        val stats = performance.snapshot()
-                        android.util.Log.i("P95_TEST", "============ P95 性能统计 ============")
-                        android.util.Log.i("P95_TEST", "总尝试: ${stats.attempts}, 成功: ${stats.successes}, 失败: ${stats.failures}")
-                        android.util.Log.i("P95_TEST", "P95 耗时: ${stats.p95Ms ?: 0.0} ms")
-                        android.util.Log.i("P95_TEST", "=======================================")
-                        lastP95LogTime = System.currentTimeMillis()
-                    }
+                    logP95IfDue()
                 }
             }
             // HTTP成功只表示接收；完成状态必须来自服务端明确的command_status。
@@ -604,14 +609,7 @@ class RotorPyClient(var baseUrl: String = "http://10.0.2.2:8765", var token: Str
         } catch (e: Exception) {
             if (path=="/api/input") {
                 performance.record(ms = (System.nanoTime()-generatedAt)/1_000_000.0, success = false)
-                if (System.currentTimeMillis() - lastP95LogTime > 5000) {
-                    val stats = performance.snapshot()
-                    android.util.Log.i("P95_TEST", "============ P95 性能统计 ============")
-                    android.util.Log.i("P95_TEST", "总尝试: ${stats.attempts}, 成功: ${stats.successes}, 失败: ${stats.failures}")
-                    android.util.Log.i("P95_TEST", "P95 耗时: ${stats.p95Ms ?: 0.0} ms")
-                    android.util.Log.i("P95_TEST", "=======================================")
-                    lastP95LogTime = System.currentTimeMillis()
-                }
+                logP95IfDue()
             }
             if (version!=operationVersion.get()) throw e
             if (path=="/api/input" && !requestAllowed()) audit("MOTION_CANCELLED","RELEASE_OR_CONTROL_LOSS")
@@ -652,7 +650,7 @@ fun connectionIssue(url: String, token: String): String? {
 fun explainConnection(e: Exception): String=when {
     e is HttpRejection && e.code == 401 -> "Token无效（401），请填写APP来源Token"
     e is HttpRejection && e.code == 404 -> "接口不匹配（404）：操纵页需要 --mode single；三机请用集群监控"
-    else -> "连接中断：${e.message ?: "请检查电脑IP、局域网及端口"}。\n注意：默认10.0.2.2仅供模拟器，真机请填电脑实际IPv4，或用adb reverse。"
+    else -> "连接中断：${e.message ?: "请检查电脑IP、局域网及端口"}。\n注意：真机请填电脑实际IPv4，或用adb reverse 把手机 localhost 转到电脑。"
 }
 /** HTTP共用层：不重试控制请求，不跟随重定向，Token不写入URL和日志。 */
 class BackendWire {

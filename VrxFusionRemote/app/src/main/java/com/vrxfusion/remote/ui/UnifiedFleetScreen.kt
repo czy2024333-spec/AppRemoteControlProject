@@ -25,6 +25,13 @@ import com.vrxfusion.remote.unified.*
 import com.vrxfusion.remote.ui.theme.*
 import kotlin.math.*
 
+/**
+ * 总览进入时是否要自己发起一次只读连接。
+ * 已连接（可能来自操纵页或管理页）时不重复连接，避免打断正在进行的控制订阅；
+ * 正在连接中也不插入第二次握手。
+ */
+internal fun shouldAutoConnectCluster(connected: Boolean, running: Boolean) = !connected && !running
+
 /** 设备目录与集群共用v1状态仓库；筛选永远不发select或接管请求。 */
 @Composable
 fun ClusterMonitorScreen(vm: MainViewModel,onBack: ()->Unit,onManageConnection: ()->Unit) {
@@ -35,6 +42,9 @@ fun ClusterMonitorScreen(vm: MainViewModel,onBack: ()->Unit,onManageConnection: 
     val running by c.running.collectAsState()
     val hz by c.receiveHz.collectAsState()
     val error by c.error.collectAsState()
+    // 只读总览不再依赖「先去过管理页」：断开态进入即补一次只读订阅（enableControlAdapter=false）。
+    // 返回本页时页面会重新组合，同样走这里，覆盖 cluster→devices→返回 被 pauseRotor 断开的情况。
+    LaunchedEffect(Unit) { if (shouldAutoConnectCluster(connected, running)) vm.connectCluster() }
     Column(Modifier.fillMaxSize().background(BgDark).safeDrawingPadding().verticalScroll(rememberScrollState())
         .padding(horizontal=20.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         // iOS 导航栏：左上角「‹ 返回」，下方大标题。
@@ -86,7 +96,10 @@ fun UnifiedFleetContent(state: UnifiedSnapshot,directory: UnifiedDirectory?,conn
             m.alarms.forEach { Text("告警：${it.code}",color=WarnAmber,fontSize=11.sp) }
         }
     }
-    Text("此页不申请控制、不广播运动；操纵页使用对应端凭据独立控制本机。",color=TextSecondary,fontSize=12.sp)
+    val bound = state.self_device_id
+    Text("此页只读：不申请控制、不广播运动，也不能切换操纵对象" +
+        (bound?.let { "（本端绑定 $it，由凭据决定）" } ?: "") +
+        "；筛选只改变显示，不等于选机或接管。", color=TextSecondary, fontSize=12.sp)
 }
 
 fun positionText(m: UnifiedDeviceState,fresh: Boolean)=if (!fresh || !m.position.valid("m")) "X —  Y —  Z — m" else

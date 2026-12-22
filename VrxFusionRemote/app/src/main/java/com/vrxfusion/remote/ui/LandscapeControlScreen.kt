@@ -37,6 +37,7 @@ import com.vrxfusion.remote.ui.hud.hudLayout
 import com.vrxfusion.remote.ui.hud.instruments.CenterFlightHud
 import com.vrxfusion.remote.ui.hud.instruments.HudAttitude
 import com.vrxfusion.remote.ui.hud.instruments.HudAltitudeBand
+import com.vrxfusion.remote.ui.hud.instruments.HudDataStatus
 import com.vrxfusion.remote.ui.hud.instruments.HudMap
 import com.vrxfusion.remote.ui.hud.instruments.HudReadouts
 import com.vrxfusion.remote.ui.hud.instruments.HudSpeedBand
@@ -45,6 +46,7 @@ import com.vrxfusion.remote.ui.hud.rememberHudControlSignals
 import com.vrxfusion.remote.ui.hud.rememberHudDisplay
 import com.vrxfusion.remote.ui.screens.control.CockpitActionBar
 import com.vrxfusion.remote.ui.state.ControlSnapshot
+import com.vrxfusion.remote.ui.state.ControlStage
 import com.vrxfusion.remote.ui.state.ControlUi
 import com.vrxfusion.remote.ui.state.deriveControlUi
 import com.vrxfusion.remote.ui.state.shortLabel
@@ -249,18 +251,19 @@ internal fun HudHost(
             // 画面源只负责底层视频，横屏 HUD 布局由用户设置决定。
             val centered = wide && display.showCentralHud
             val cockpitHeight = maxHeight
-            val narrowHeader = wide && maxWidth < 500.dp
+            val narrowHeader = wide && maxWidth < 600.dp
             val layout = hudLayout(maxWidth, wide, display.instrumentScale, display.showAttitude,
                 display.showMap && appearance.showFlightMetrics, appearance.showFlightMetrics, centered)
             Column(Modifier.fillMaxSize(), verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                val deviceLabel=listOfNotNull(signals.deviceId, videoLabel)
-                    .joinToString(" · ").takeIf { it.isNotEmpty() }
+                val liveSignals = fresh && signals.online && control.stage != ControlStage.STALE
                 CockpitActionBar(
-                    control, signals.simulated, deviceLabel, wide, narrowHeader,
+                    control, signals.simulated, signals.deviceId ?: selfDeviceId,
+                    signals.mode.takeIf { liveSignals }, signals.selectedSource.takeIf { liveSignals }, wide, narrowHeader,
                     onBack, onSettings, onPrimary, onStop, onProtect
                 )
-                HudReadouts(telemetry, model, fresh, display, wide, viewportStatus ?: if (ueContent==null) "UE 画面未接入" else null,
-                    renderedRate, countFrames, appearance, layout, centered)
+                val videoMessage = viewportStatus ?: videoLabel?.let { "$it · 测试画面" } ?: if (ueContent == null) "UE 画面未接入" else null
+                HudReadouts(telemetry, model, fresh, display, renderedRate, countFrames, appearance, layout, centered)
+                HudDataStatus(telemetry, model, fresh, wide, narrowHeader, appearance.showDiagnostics, videoMessage)
                 FlightAlert(control, commandReceipt) { noticeVisible.value = it }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("hud-field")) {
                     if (centered && layout.centralHudWidth > 0.dp) {
@@ -299,12 +302,11 @@ internal fun HudHost(
                         HudAltitudeBand(model, side(!attitudeOnLeft, layout.bandWidth, altitudeInset))
                     }
                     val blockLabel=control.blockReason?.shortLabel()
-                    StickPad("升降 / 转向",StickAxis.YAW,StickAxis.VERTICAL,
-                        control.inputEnabled,blockLabel,display.joystickOpacity,onLeft,onLeftTouch,
+                    StickPad("升降 / 转向",control.inputEnabled,blockLabel,display.joystickOpacity,onLeft,onLeftTouch,
                         Modifier.align(Alignment.BottomStart).width(layout.stickWidth).height(stickHeight).testTag("left-stick-panel"))
-                    StickPad("前后 / 左右",StickAxis.LATERAL,StickAxis.FORWARD,
-                        control.inputEnabled,blockLabel,display.joystickOpacity,onRight,onRightTouch,
-                        Modifier.align(Alignment.BottomEnd).width(layout.stickWidth).height(stickHeight).testTag("right-stick-panel"))
+                    StickPad("前后 / 左右",control.inputEnabled,blockLabel,display.joystickOpacity,onRight,onRightTouch,
+                        Modifier.align(Alignment.BottomEnd).width(layout.stickWidth).height(stickHeight).testTag("right-stick-panel"),
+                        showsWorldAxis = true)
                 }
             }
         }

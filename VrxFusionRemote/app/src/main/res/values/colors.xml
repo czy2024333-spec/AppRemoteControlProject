@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0B1E33</color>
+    <!-- 与 ui/theme/Color.kt 保持同值，保证冷启动封面与 Compose 首帧色阶一致 -->
+    <color name="brand_bg">#000000</color>
+    <color name="brand_tile">#171719</color>
+    <color name="brand_accent">#0A84FF</color>
+    <color name="ic_launcher_background">#171719</color>
 </resources>

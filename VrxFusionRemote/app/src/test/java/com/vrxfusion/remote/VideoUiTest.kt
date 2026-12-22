@@ -31,9 +31,10 @@ import java.util.concurrent.TimeUnit
 @Config(sdk=[34],qualifiers="zh-rCN-w800dp-h360dp-land-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VideoUiTest {
-    @Test fun stalledVideoShowsTimeoutInsteadOfLiveStatus() {
+    @Test fun stalledVideoReconnectsAutomaticallyInsteadOfGivingUpImmediately() {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE))
+            // 每次重连都会发起新请求，排队足够的无响应连接，避免第二次请求挂死测试线程。
+            repeat(8) { server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE)) }
             val source=mutableStateOf(VideoSource.PC); val status=mutableStateOf("")
             val viewportMessage=mutableStateOf<String?>("正在开启电脑摄像头…")
             val notice=flightNotice(null,false,false,false,LinkPhase.DISCONNECTED,false,false,true,null)
@@ -51,14 +52,15 @@ class VideoUiTest {
                 rule.waitUntil(3000) { server.requestCount>0 }
                 // 同时推进Robolectric系统时钟并派发主线程队列，模拟完整帧连续缺失。
                 org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(3500))
-                rule.waitUntil(4500) {
+                rule.waitUntil(8000) {
                     org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(250,TimeUnit.MILLISECONDS)
-                    status.value.contains("超过3秒未更新")
+                    server.requestCount>=2 && !status.value.contains("播放中")
                 }
                 rule.waitForIdle()
-                assertTrue(status.value,status.value.contains("超过3秒未更新"))
-                rule.onNode(hasTestTag("video-viewport-status") and hasText("电脑画面超过3秒未更新，请检查视频源后重新启用"))
-                    .assertIsDisplayed()
+                assertTrue("断流后必须自动发起新连接，请求数=${server.requestCount}",server.requestCount>=2)
+                assertFalse("断流后不能继续显示播放中：${status.value}",status.value.contains("播放中"))
+                assertTrue("应给出重连中或明确失败提示：${status.value}",
+                    status.value.contains("重连中") || status.value.contains("已断开"))
                 rule.onNodeWithTag("central-hud").assertIsDisplayed()
             } finally { rule.runOnIdle { source.value=VideoSource.NONE }; rule.waitForIdle() }
         }

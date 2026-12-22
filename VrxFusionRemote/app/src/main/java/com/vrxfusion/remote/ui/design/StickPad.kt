@@ -21,31 +21,29 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vrxfusion.remote.ui.StickAxis
-import com.vrxfusion.remote.ui.StickReadout
 import com.vrxfusion.remote.ui.theme.SurfaceDark
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.ui.theme.TextSecondary
-import com.vrxfusion.remote.ui.theme.AccentBlue
 import com.vrxfusion.remote.ui.theme.WarnAmber
+import com.vrxfusion.remote.ui.theme.VirtualGreen
 import kotlin.math.abs
 
-/** 标签只在按住被禁用的摇杆时绘制，使用原有底部留白；按住时显示两轴杆量读数。 */
+/** 轴向文字使用现有摇杆空间，手势范围与输出由内层保持。 */
 @Composable
 internal fun StickPad(
     label: String,
-    xAxis: StickAxis,
-    yAxis: StickAxis,
     enabled: Boolean,
     blockLabel: String?,
     opacity: Float,
     onValue: (Offset) -> Unit,
     onTouch: (Boolean) -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    showsWorldAxis: Boolean = false
 ) {
     var touched by remember { mutableStateOf(false) }
     var output by remember { mutableStateOf(Offset.Zero) }
@@ -57,42 +55,53 @@ internal fun StickPad(
     }
     val ring = when {
         !enabled && touched -> WarnAmber
-        outputActive -> AccentBlue
+        outputActive -> VirtualGreen
         else -> null
     }
     Box(modifier) {
         BoxWithConstraints(
             Modifier.fillMaxSize().padding(bottom = 24.dp).semantics {
-                contentDescription = label
+                contentDescription = if (showsWorldAxis) "$label，向上为世界坐标正 X" else label
                 stateDescription = activity
             }.testTag("stick-activity"),
             contentAlignment = Alignment.Center
         ) {
-            // 读数固定占 24dp 且常驻占位；摇杆收到 104dp，读数与圆盘互斥不重叠。
-            val diameter = minOf(104.dp, maxWidth, (maxHeight - 24.dp).coerceAtLeast(24.dp))
-            val ringModifier = if (ring == null) Modifier else Modifier.border(2.dp, ring, CircleShape)
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                StickReadout(output.x, output.y, xAxis, yAxis, touched)
-                Box(Modifier.alpha(opacity).then(ringModifier)) {
-                    VirtualJoystick(enabled, { value ->
-                        output = value
-                        onValue(value)
-                    }, { pressed ->
-                        touched = pressed
-                        onTouch(pressed)
-                    }, diameter)
+            val diameter = minOf(128.dp, maxWidth, maxHeight.coerceAtLeast(24.dp))
+            val ringModifier = if (ring == null) Modifier else Modifier.border(1.dp, ring, CircleShape)
+            Box(Modifier.alpha(opacity).then(ringModifier)) {
+                VirtualJoystick(enabled, { value ->
+                    output = value
+                    onValue(value)
+                }, { pressed ->
+                    touched = pressed
+                    onTouch(pressed)
+                }, diameter)
+                if (showsWorldAxis && diameter >= 76.dp) {
+                    // +X 对应世界系正向，标识不随机头转动，也不占用触摸区域。
+                    Text("+X ↑",color=TextPrimary,fontSize=11.sp,lineHeight=14.sp,fontFamily=FontFamily.Monospace,
+                        modifier=Modifier.align(Alignment.TopCenter).padding(top=8.dp).testTag("stick-world-axis"))
                 }
             }
         }
-        if (touched && !enabled && blockLabel != null) {
-            Text(
-                blockLabel, color = TextPrimary, fontSize = 11.sp, lineHeight = 14.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomCenter)
-                    .background(SurfaceDark, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp).testTag("input-block-chip")
-            )
+        val blockedPress = touched && !enabled && blockLabel != null
+        val caption = when {
+            blockedPress -> blockLabel.orEmpty()
+            outputActive -> activity
+            else -> label.replace(" / ", " · ")
         }
+        Text(
+            caption,
+            color = when {
+                blockedPress -> WarnAmber
+                outputActive -> VirtualGreen
+                else -> TextSecondary
+            },
+            fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom=2.dp)
+                .then(if (blockedPress) Modifier.testTag("input-block-chip") else Modifier)
+                .background(SurfaceDark.copy(alpha=.82f), RoundedCornerShape(8.dp))
+                .padding(horizontal=8.dp,vertical=2.dp)
+        )
     }
 }
 
@@ -153,8 +162,8 @@ internal fun VirtualJoystick(enabled: Boolean,onValue: (Offset)->Unit,onTouchCha
         }
     },contentAlignment=Alignment.Center) {
         Box(Modifier.size(base*.5f).border(1.dp,Color.White.copy(alpha=.08f),CircleShape))
-        Box(Modifier.size(base-24.dp,1.dp).background(TextSecondary.copy(alpha=.25f)))
-        Box(Modifier.size(1.dp,base-24.dp).background(TextSecondary.copy(alpha=.25f)))
+        Box(Modifier.size(12.dp,1.dp).background(TextSecondary.copy(alpha=.40f)))
+        Box(Modifier.size(1.dp,12.dp).background(TextSecondary.copy(alpha=.40f)))
         Box(Modifier.offset { IntOffset(drag.x.toInt(),drag.y.toInt()) }.size(knob).clip(CircleShape)
             .background(if (enabled) Color.White.copy(alpha=.92f) else TextSecondary.copy(alpha=.35f)))
     }

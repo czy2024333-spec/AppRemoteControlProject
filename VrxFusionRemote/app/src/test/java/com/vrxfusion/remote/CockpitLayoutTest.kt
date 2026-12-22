@@ -37,6 +37,7 @@ import com.vrxfusion.remote.ui.design.SafetyDock
 import com.vrxfusion.remote.ui.design.VirtualJoystick
 import com.vrxfusion.remote.ui.state.ControlUi
 import com.vrxfusion.remote.ui.state.ControlSnapshot
+import com.vrxfusion.remote.ui.state.ControlStage
 import com.vrxfusion.remote.ui.state.deriveControlUi
 import com.vrxfusion.remote.ui.theme.VrxTheme
 import org.junit.Assert.*
@@ -99,6 +100,13 @@ class CockpitLayoutTest {
         val state=mutableStateOf(normal)
         rule.setContent { VrxTheme { FlightCockpit(state.value,emptyList(),cockpitTestControl(notice(state.value),state.value.mode != "PROTECTED"),true,true,25.0) } }
         assertNoOverlap()
+        val screen=rule.onNodeWithTag("cockpit").fetchSemanticsNode().boundsInRoot
+        val heading=rule.onNodeWithTag("heading-tape").fetchSemanticsNode().boundsInRoot
+        assertEquals(screen.center.x,heading.center.x,1f)
+        rule.onNodeWithText("350").assertIsDisplayed()
+        rule.onNodeWithText("010").assertIsDisplayed()
+        rule.onNodeWithTag("stick-world-axis").assertIsDisplayed()
+        rule.onNodeWithTag("data-quality").assertIsDisplayed()
         val before=rule.onNodeWithTag("ue-viewport").fetchSemanticsNode().boundsInRoot
         val stickBefore=rule.onNodeWithTag("left-stick-panel").fetchSemanticsNode().boundsInRoot
         save("landscape-ready")
@@ -126,7 +134,7 @@ class CockpitLayoutTest {
         assertTrue("水平时上半部应为天空",android.graphics.Color.blue(top)>android.graphics.Color.red(top))
         assertTrue("水平时下半部应为地面",android.graphics.Color.red(bottom)>android.graphics.Color.blue(bottom))
     }
-    @Test fun attitudeReadsRawAnglesAndStopsAnimatingOnInvalidFrame() {
+    @Test fun attitudeAndNumbersUpdateTogetherAndFreezeOnInvalidFrame() {
         val roll = Math.toRadians(32.0) / 2
         val pitch = Math.toRadians(14.0) / 2
         val level = normal.copy(data_source = "simulation_truth", position_m = listOf(4.8, -2.3, 1.4),
@@ -145,23 +153,22 @@ class CockpitLayoutTest {
         nextHudFrame(64) { state.value = tilted }
         rule.onNodeWithText("横滚 32.0°").assertIsDisplayed()
         rule.onNodeWithText("俯仰 14.0°").assertIsDisplayed()
-        val intermediate = captureDial()
+        val newAngle = captureDial()
         nextHudFrame(160)
-        val finalAngle = captureDial()
-        assertFalse("球面已经起动", centered.sameAs(intermediate))
-        assertFalse("数字已到目标，球面仍在过渡", intermediate.sameAs(finalAngle))
+        assertFalse("球面随同一帧数字变化", centered.sameAs(newAngle))
+        assertTrue("没有新数据时球面保持当前角度", newAngle.sameAs(captureDial()))
         assertNoOverlap()
         save("hud-adi-tilted")
 
         nextHudFrame(64) { state.value = level }
-        assertFalse("失效前正在向新目标转动", finalAngle.sameAs(captureDial()))
+        assertTrue("恢复水平帧后球面直接回到水平", centered.sameAs(captureDial()))
         nextHudFrame(16) { fresh.value = false }
         rule.onNodeWithTag("attitude-invalid-flag").assertIsDisplayed()
         rule.onNodeWithText("横滚 0.0°").assertDoesNotExist()
         val frozen = captureDial()
         save("hud-adi-stale")
         nextHudFrame(320) { state.value = tilted }
-        assertTrue("失效后旧动画和迟到样本都不能转动球面", frozen.sameAs(captureDial()))
+        assertTrue("失效后迟到样本不能转动球面", frozen.sameAs(captureDial()))
     }
 
     @Test fun hudStatusUsesVisualBufferAndCriticalAlertInterruptsImmediately() {
@@ -316,8 +323,9 @@ class CockpitLayoutTest {
         }
         rule.onNodeWithTag("position-panel").assertDoesNotExist()
         rule.onNodeWithTag("attitude-panel").assertDoesNotExist()
+        rule.onNodeWithTag("aircraft-source").assertTextEquals("仿真").assertIsDisplayed()
         save("hud-numeric-attitude")
-        listOf("numeric-attitude", "heading-readout", "altitude-readout", "ground-speed-readout", "vertical-speed-readout")
+        listOf("aircraft-source", "numeric-attitude", "heading-readout", "altitude-readout", "ground-speed-readout", "vertical-speed-readout")
             .forEach { tag ->
                 val layouts = mutableListOf<TextLayoutResult>()
                 rule.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed()
@@ -522,9 +530,13 @@ class CockpitLayoutTest {
     @Test fun routinePromptIsRemovedAndImportantWarningsStayAboveTheHud() {
         val current=mutableStateOf(notice(normal))
         val background=Color(0xFFE3D9B7)
-        rule.setContent { VrxTheme { FlightCockpit(normal,emptyList(),cockpitTestControl(current.value),true,true,25.0,
-            viewportStatus="UE 画面未接入",
-            ueContent={ Box(Modifier.fillMaxSize().background(background)) }) } }
+        rule.setContent { VrxTheme {
+            val stage = current.value.stage
+            val latest = normal.copy(mode = if (stage == ControlStage.PROTECTED) "PROTECTED" else "HOLD")
+            val fresh = stage != ControlStage.STALE
+            FlightCockpit(latest,emptyList(),cockpitTestControl(current.value),fresh,true,25.0,
+                viewportStatus="画面对比测试",ueContent={ Box(Modifier.fillMaxSize().background(background)) })
+        } }
         fun checkAlert() {
             rule.onNodeWithText(current.value.title).assertIsDisplayed()
             rule.onNodeWithText("详情").assertDoesNotExist()
@@ -540,7 +552,7 @@ class CockpitLayoutTest {
         }
         rule.onNodeWithTag("flight-notice").assertDoesNotExist()
         rule.onNodeWithText(current.value.detail).assertDoesNotExist()
-        rule.onNodeWithText("升降 / 转向").assertDoesNotExist()
+        rule.onNodeWithText("升降 · 转向").assertIsDisplayed()
         rule.onNodeWithContentDescription("升降 / 转向").assertIsDisplayed()
         rule.runOnIdle { current.value=notice(normal.copy(mode="PROTECTED")) }
         checkAlert(); save("landscape-bright-video-warning")

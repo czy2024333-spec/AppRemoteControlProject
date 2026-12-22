@@ -23,7 +23,6 @@ import com.vrxfusion.remote.rotorpy.AttitudeAngles
 import com.vrxfusion.remote.ui.hud.HudModel
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.ui.theme.TextSecondary
-import com.vrxfusion.remote.ui.theme.WarnAmber
 import java.util.Locale
 
 /** 紧凑姿态刻度使用机体遥测，画布范围独立于视频相机。 */
@@ -77,7 +76,7 @@ private fun CenterAttitude(angles: AttitudeAngles?, opacity: Float) {
         InstrumentFlag("姿态 N/A", "attitude-invalid-flag")
         return
     }
-    val stroke = Color(0xFFD3F5E7)
+    val stroke = TextPrimary.copy(alpha = .86f)
     Canvas(Modifier.size(width = 60.dp, height = 48.dp).clipToBounds().alpha(opacity)
         .testTag("center-attitude-scale")
         .semantics { contentDescription = "横滚 %.1f°，俯仰 %.1f°".format(Locale.ROOT, angles.rollDeg, angles.pitchDeg) }) {
@@ -95,7 +94,7 @@ private fun CenterAttitude(angles: AttitudeAngles?, opacity: Float) {
         }
         val inner = 5.dp.toPx()
         val outer = 13.dp.toPx()
-        drawLine(WarnAmber, Offset(center.x - outer, center.y), Offset(center.x - inner, center.y), 2.dp.toPx())
-        drawLine(WarnAmber, Offset(center.x + inner, center.y), Offset(center.x + outer, center.y), 2.dp.toPx())
+        drawLine(TextPrimary, Offset(center.x - outer, center.y), Offset(center.x - inner, center.y), 2.dp.toPx())
+        drawLine(TextPrimary, Offset(center.x + inner, center.y), Offset(center.x + outer, center.y), 2.dp.toPx())
     }
 }

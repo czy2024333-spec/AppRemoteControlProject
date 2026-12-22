@@ -54,7 +54,7 @@ fun BackendManagementContent(
         hasHistory -> "已断开 · 下方仅为历史信息"
         else -> "尚未连接后端"
     }
-    Column(Modifier.fillMaxSize().background(BgDark).safeDrawingPadding().padding(16.dp),
+    Column(Modifier.fillMaxSize().background(BgDark).windowInsetsPadding(flightSafeInsets()).imePadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // iOS 内联导航栏：返回在左、标题居中；返回文案仍随来源页变化。
         Box(Modifier.fillMaxWidth().heightIn(min = 44.dp), contentAlignment = Alignment.Center) {

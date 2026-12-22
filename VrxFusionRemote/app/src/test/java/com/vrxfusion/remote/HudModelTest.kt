@@ -11,9 +11,9 @@ import com.vrxfusion.remote.ui.hud.deriveHud
 import com.vrxfusion.remote.ui.hud.effectiveHudLevel
 import com.vrxfusion.remote.ui.hud.hudLayout
 import com.vrxfusion.remote.ui.HudDisplayLevel
-import com.vrxfusion.remote.ui.hud.instruments.wrapBank
 import com.vrxfusion.remote.ui.hud.instruments.readoutSurface
 import com.vrxfusion.remote.ui.qualityText
+import com.vrxfusion.remote.ui.theme.EstopRed
 import com.vrxfusion.remote.ui.theme.TextPrimary
 import com.vrxfusion.remote.unified.OptionalMeasurement
 import com.vrxfusion.remote.unified.UnifiedDeviceState
@@ -80,14 +80,14 @@ class HudModelTest {
         assertEquals(HudDisplayLevel.L2, effectiveHudLevel(HudDisplayLevel.AUTO, true, false))
     }
 
-    @Test fun bankSmoothingTakesTheShortPathAcross180Degrees() {
-        assertEquals(2f, wrapBank(-179f - 179f), 0f)
-        assertEquals(-2f, wrapBank(179f - (-179f)), 0f)
-    }
-
     @Test fun numericReadoutRetainsContrastAtMinimumOpacityOverWhiteVideo() {
         val background = readoutSurface(.2f).compositeOver(Color.White)
         val ratio = (TextPrimary.luminance() + .05f) / (background.luminance() + .05f)
         assertTrue("亮视频上的数值对比度为 $ratio", ratio >= 4.5f)
+    }
+
+    @Test fun stopButtonWhiteTextRemainsReadableOnSolidRed() {
+        val contrast = (TextPrimary.luminance() + .05f) / (EstopRed.luminance() + .05f)
+        assertTrue("红色停止键白字对比度为 $contrast", contrast >= 4.5f)
     }
 }

@@ -18,8 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -162,7 +160,7 @@ fun HudPreview(value: HudPreferences,modifier: Modifier=Modifier,height: Dp=112.
             Text("示意画面",color=TextSecondary,fontSize=10.sp)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(14.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF43586D),Color(0xFF283746),Color(0xFF54716F))))) {
+            .background(BgDark)) {
             val mapWidth = minOf(64.dp,maxWidth*.42f)
             val centerWidth = 176.dp
             val mapSpace = (mapWidth * display.instrumentScale + 12.dp * scale) * 2
@@ -171,7 +169,7 @@ fun HudPreview(value: HudPreferences,modifier: Modifier=Modifier,height: Dp=112.
             for ((alignment,tag) in listOf(Alignment.BottomStart to "preview-stick-left", Alignment.BottomEnd to "preview-stick-right")) {
                 Box(Modifier.align(alignment).padding(8.dp*scale).size(34.dp*scale).alpha(display.joystickOpacity)
                     .background(HudSurface,CircleShape).testTag(tag),contentAlignment=Alignment.Center) {
-                    Box(Modifier.size(13.dp*scale).background(AccentBlue,CircleShape))
+                    Box(Modifier.size(13.dp*scale).background(TextPrimary,CircleShape))
                 }
             }
             if (display.showCentralHud) {
@@ -199,8 +197,8 @@ fun HudPreview(value: HudPreferences,modifier: Modifier=Modifier,height: Dp=112.
                     .padding(horizontal=8.dp*scale,vertical=23.dp*scale)
                     .size(mapWidth*display.instrumentScale,40.dp*scale*display.instrumentScale)
                     .alpha(display.mapOpacity).background(HudSurface,RoundedCornerShape(8.dp)).testTag("preview-map")) {
-                drawLine(AccentBlue,Offset(size.width*.2f,size.height*.75f),Offset(size.width*.65f,size.height*.35f),1.5.dp.toPx())
-                drawCircle(WarnAmber,2.5.dp.toPx(),Offset(size.width*.65f,size.height*.35f))
+                drawLine(TextSecondary,Offset(size.width*.2f,size.height*.75f),Offset(size.width*.65f,size.height*.35f),1.5.dp.toPx())
+                drawCircle(TextPrimary,2.5.dp.toPx(),Offset(size.width*.65f,size.height*.35f))
             }
             if (showPosition) Text("X 0.0  Y 0.0 m",color=TextPrimary,fontSize=9.sp,lineHeight=13.sp,
                 maxLines=1,modifier=Modifier.align(Alignment.TopCenter).padding(top=5.dp)

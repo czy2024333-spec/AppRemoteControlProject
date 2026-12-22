@@ -1,21 +1,30 @@
 package com.vrxfusion.remote
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vrxfusion.remote.ui.*
 import com.vrxfusion.remote.ui.theme.VrxTheme
@@ -23,24 +32,58 @@ import com.vrxfusion.remote.ui.theme.BgDark
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_Vrx_Base)
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
         enableEdgeToEdge()
-        setContent { VrxTheme { App() } }
+        setContent { VrxTheme { App(showLaunch = true) } }
     }
 }
 
 @Composable
-fun App(initialPage: String = "home", motionEnabled: Boolean? = null) {
+fun App(initialPage: String = "home", motionEnabled: Boolean? = null, showLaunch: Boolean = false) {
     val vm: MainViewModel = viewModel()
+    var launchDone by rememberSaveable { mutableStateOf(!showLaunch) }
     var page by rememberSaveable { mutableStateOf(initialPage) }
     var managementReturn by rememberSaveable { mutableStateOf("home") }
     var forward by rememberSaveable { mutableStateOf(true) }
     val animate=motionEnabled ?: rememberSystemMotionEnabled()
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
+    val repoConnected by vm.flightGateway.repository.connected.collectAsState()
+    val repoError by vm.flightGateway.repository.error.collectAsState()
+    val repoInfo by vm.flightGateway.repository.info.collectAsState()
+    val repoDirectory by vm.flightGateway.repository.directory.collectAsState()
+    val hasConnectedBefore by vm.hasConnectedBefore.collectAsState()
+    val launchNotice by vm.launchNotice.collectAsState()
+    val homeStatus = remember(repoConnected, repoError, repoInfo, repoDirectory) {
+        when {
+            repoConnected -> {
+                val targetId = repoInfo?.controlDeviceId()
+                val devices = repoDirectory?.devices.orEmpty()
+                val targetDevice = targetId?.let { id -> devices.find { it.device_id == id } }
+                val isReal = targetDevice?.reality == "REAL" || (targetDevice == null && devices.any { it.reality == "REAL" })
+                if (isReal) HomeConnectionStatus.RealConnected else HomeConnectionStatus.SimConnected
+            }
+            repoError != null -> HomeConnectionStatus.Error
+            else -> HomeConnectionStatus.Disconnected
+        }
+    }
     val owner = LocalLifecycleOwner.current
+    val activity = LocalContext.current.findActivity()
     val view = LocalView.current
     val focus=LocalFocusManager.current
     val keyboard=LocalSoftwareKeyboardController.current
+    // 统一按操控界面的沉浸逻辑隐藏系统状态栏与底部导航栏；切出操控页后重新隐藏以防被旧逻辑恢复。
+    FlightImmersiveMode(activity)
+    LaunchedEffect(activity, page, launchDone) {
+        if (page != "single") {
+            activity?.window?.let {
+                WindowCompat.getInsetsController(it, it.decorView).hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
     DisposableEffect(view, page) {
         val wasAwake = view.keepScreenOn
         if (page == "single") view.keepScreenOn = true
@@ -81,18 +124,43 @@ fun App(initialPage: String = "home", motionEnabled: Boolean? = null) {
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     CompositionLocalProvider(LocalAppMotionEnabled provides animate) {
-    MotionContentHost(page,forward,modifier=Modifier.background(BgDark),preview=preview,onFinished={preview=null}) { shown -> when (shown) {
-        "single" -> RotorPyScreen(vm,onBack={ navigate("home") },onManageConnection={ openManagement() })
-        "cluster" -> ClusterMonitorScreen(vm,onBack={ navigate("home") },onManageConnection={ openManagement() })
-        // 兼容覆盖升级时恢复出的旧路由，但不再启动旧WebSocket目录或本地演示机。
-        "devices", "legacy" -> {
-            // 保留退出画面的原返回文案，避免返回状态先被重置导致动画中途闪字。
-            val returnForThisPage=remember(shown) { managementReturn }
-            BackendManagementScreen(vm,onBack={ closeManagement() },returnLabel=when(returnForThisPage) {
-                "single" -> "返回操纵"; "cluster" -> "返回总览"; else -> "返回首页"
-            })
+    Box(Modifier.fillMaxSize().background(BgDark)) {
+        MotionContentHost(page,forward,modifier=Modifier.fillMaxSize().background(BgDark),preview=preview,onFinished={preview=null}) { shown -> when (shown) {
+            "single" -> RotorPyScreen(vm,onBack={ navigate("home") },onManageConnection={ openManagement() })
+            "cluster" -> ClusterMonitorScreen(vm,onBack={ navigate("home") },onManageConnection={ openManagement() })
+            // 兼容覆盖升级时恢复出的旧路由，但不再启动旧WebSocket目录或本地演示机。
+            "devices", "legacy" -> {
+                // 保留退出画面的原返回文案，避免返回状态先被重置导致动画中途闪字。
+                val returnForThisPage=remember(shown) { managementReturn }
+                BackendManagementScreen(vm,onBack={ closeManagement() },returnLabel=when(returnForThisPage) {
+                    "single" -> "返回操纵"; "cluster" -> "返回总览"; else -> "返回首页"
+                })
+            }
+            else -> FlightHomeScreen(
+                onSingle={ navigate("single") },
+                onCluster={ navigate("cluster") },
+                onManageConnections={ openManagement() },
+                connectionStatus=homeStatus,
+                notice=launchNotice,
+                onDismissNotice=vm::dismissLaunchNotice,
+                hasConnectedBefore=hasConnectedBefore,
+                announceHome=showLaunch && launchDone
+            )
+        } }
+        if (!launchDone) {
+            LaunchScreen(
+                ready=true,
+                onFinished={ launchDone = true },
+                reduceMotion=!animate
+            )
+            MotionInputShield(Modifier.matchParentSize())
         }
-        else -> FlightHomeScreen(onSingle={ navigate("single") },onCluster={ navigate("cluster") },onManageConnections={ openManagement() })
-    } }
     }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

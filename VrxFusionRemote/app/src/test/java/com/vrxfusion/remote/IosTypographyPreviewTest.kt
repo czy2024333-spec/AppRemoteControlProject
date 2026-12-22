@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "zh-rCN-w360dp-h780dp-port-xhdpi")
+@Config(sdk = [34], qualifiers = "zh-rCN-w892dp-h412dp-land-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class IosTypographyPreviewTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
@@ -28,10 +28,10 @@ class IosTypographyPreviewTest {
     @Test fun captureSameHomeWithSystemFontAndInter() {
         val useInter = mutableStateOf(false)
         rule.setContent { VrxTheme(useReviewInter = useInter.value) { FlightHomeScreen({}, {}, {}) } }
-        rule.onNodeWithText("旋翼飞行控制台").assertIsDisplayed()
+        rule.onNodeWithText("旋翼遥控").assertIsDisplayed()
         val system = capture("home-system")
         rule.runOnIdle { useInter.value = true }
-        rule.onNodeWithText("旋翼飞行控制台").assertIsDisplayed()
+        rule.onNodeWithText("旋翼遥控").assertIsDisplayed()
         val inter = capture("home-inter")
         assertFalse("同一界面的拉丁字形应有差异", system.sameAs(inter))
     }

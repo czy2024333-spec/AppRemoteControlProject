@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 
 internal val hudCenterMinimum = 120.dp
 internal val hudInstrumentSpacing = 8.dp
+internal fun usesFullFlightLayout(safeWidth: Dp, landscape: Boolean): Boolean = landscape && safeWidth >= 760.dp
 
 internal data class HudLayout(
     val stickWidth: Dp,
@@ -28,7 +29,7 @@ internal fun hudLayout(
     showMetrics: Boolean,
     centered: Boolean
 ): HudLayout {
-    val full = landscape && width + 16.dp >= 760.dp
+    val full = usesFullFlightLayout(width + 16.dp, landscape)
     val margin = if (landscape) hudCenterMinimum + 16.dp else 16.dp
     val stick = minOf(if (landscape) 128.dp else 144.dp, ((width - margin) / 2).coerceAtLeast(0.dp))
     val inset = if (landscape) stick + hudInstrumentSpacing else 0.dp

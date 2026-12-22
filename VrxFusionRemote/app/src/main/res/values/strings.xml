@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">旋翼遥控·优化版</string>
+    <string name="app_name">旋翼遥控</string>
+    <string name="launch_content_description">旋翼遥控，正在启动</string>
+    <string name="home_subtitle">选择工作方式，开始连接与操纵。</string>
+    <string name="home_workbench_label">工作台</string>
+    <string name="home_card_single_title">独立操纵</string>
+    <string name="home_card_single_subtitle">操纵端 1 / 2 / 3 · 本机控制</string>
+    <string name="home_card_single_hint">只观察其余飞行器 · 主动申请控制</string>
+    <string name="home_card_cluster_title">三机只读总览</string>
+    <string name="home_card_cluster_subtitle">三机位置 · 模式 · 在线 / 告警</string>
+    <string name="home_card_cluster_hint">只读，不接管</string>
+    <string name="home_card_manage_title">连接与设备管理</string>
+    <string name="home_card_manage_subtitle">后端地址 · 本端身份 · 设备目录</string>
+    <string name="home_card_manage_hint">连接只用于观察状态</string>
+    <string name="home_first_use_title">首次使用指南</string>
 </resources>

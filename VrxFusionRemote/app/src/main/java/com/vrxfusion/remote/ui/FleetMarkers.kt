@@ -38,18 +38,19 @@ fun aircraftCoordinateText(member: UnifiedDeviceState,selfId: String?,fresh: Boo
 }
 
 /** 近景里离开视野的他机用边缘空心标记，坐标行仍显示真实位置。 */
-fun DrawScope.drawFleetMarker(marker: FleetMarker,point: Offset,edge: Boolean=false) {
+fun DrawScope.drawFleetMarker(marker: FleetMarker,point: Offset,edge: Boolean=false,color: Color=marker.color) {
     val p=if (edge) Offset(point.x.coerceIn(7.dp.toPx(),maxOf(7.dp.toPx(),size.width-7.dp.toPx())),
         point.y.coerceIn(7.dp.toPx(),maxOf(7.dp.toPx(),size.height-7.dp.toPx()))) else point
     val outside=p!=point
     val radius=if (marker.self) 5.dp.toPx() else 3.5.dp.toPx()
-    if (outside) drawCircle(marker.color,radius,p,style=Stroke(1.5.dp.toPx())) else drawCircle(marker.color,radius,p)
-    if (marker.self) drawCircle(marker.color,radius+3.dp.toPx(),p,style=Stroke(1.dp.toPx()))
+    if (outside || (edge && !marker.fresh)) drawCircle(color,radius,p,style=Stroke(1.5.dp.toPx())) else drawCircle(color,radius,p)
+    if (marker.self) drawCircle(color,radius+3.dp.toPx(),p,style=Stroke(1.dp.toPx()))
     if (!outside && marker.member.attitude.valid()) marker.member.attitude.value?.let { q ->
         val yaw=atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
-        drawLine(marker.color,p,p+Offset(-sin(yaw).toFloat()*12.dp.toPx(),-cos(yaw).toFloat()*12.dp.toPx()),1.5.dp.toPx())
+        drawLine(color,p,p+Offset(-sin(yaw).toFloat()*12.dp.toPx(),-cos(yaw).toFloat()*12.dp.toPx()),1.5.dp.toPx())
     }
-    val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=marker.color.toArgb(); textSize=9.dp.toPx(); isFakeBoldText=marker.self }
+    val markerColor=color.toArgb()
+    val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color=markerColor; textSize=9.dp.toPx(); isFakeBoldText=marker.self }
     val text=shortAircraftId(marker.member.device_id)+(if (outside) "…" else "")
     drawContext.canvas.nativeCanvas.drawText(text,(p.x+6.dp.toPx()).coerceAtMost(maxOf(0f,size.width-paint.measureText(text))),
         (p.y-5.dp.toPx()).coerceAtLeast(paint.textSize),paint)

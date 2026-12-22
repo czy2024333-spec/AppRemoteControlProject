@@ -15,14 +15,16 @@ import com.vrxfusion.remote.device.RealityType
 import com.vrxfusion.remote.device.SimAction
 import com.vrxfusion.remote.protocol.Role
 import com.vrxfusion.remote.protocol.WsTransport
+import com.vrxfusion.remote.ui.BackendConnectionPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 
 /**
- * 主 ViewModel：登录角色、服务连接、设备目录、控制会话（MVVM）。
- * 角色 B 首周交付：真机按钮→服务→设备链路；观察员不能控制（服务端强制 + UI 禁用）。
+ * 汇集前端连接、显示配置、视频与操纵状态，供 Compose 页面订阅。
+ * 当前页面通过 FlightGateway 连接统一后端，设备权限以服务返回结果为准。
+ * 下方保留旧 WebSocket 调用，历史页面和兼容测试仍会使用。
  */
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     val diagnostics=com.vrxfusion.remote.diagnostics.FlightDiagnostics(app,viewModelScope)
@@ -39,7 +41,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // 地址保存在本机，Token仅保存在当前进程内，不明文持久化。
-    private val preferences = app.getSharedPreferences("backend_connection", 0)
+    private val backendPreferences = BackendConnectionPreferences(app)
+    private val _hasConnectedBefore = MutableStateFlow(backendPreferences.hasConnectedBefore())
+    val hasConnectedBefore: StateFlow<Boolean> = _hasConnectedBefore
+    val launchNotice = MutableStateFlow<String?>(null)
+    fun dismissLaunchNotice() { launchNotice.value = null }
     private val hudStore = com.vrxfusion.remote.ui.HudPreferencesStore(app)
     private val _hudPreferences = MutableStateFlow(hudStore.load())
     val hudPreferences: StateFlow<com.vrxfusion.remote.ui.HudPreferences> = _hudPreferences
@@ -201,10 +207,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---- RotorPy 联调（合伙人A后端，HTTP 直联） ----
 
     // v0.5.1 三来源硬件适配：默认 8765 + APP 来源 Token
-    private val _rotorBaseUrl = MutableStateFlow(preferences.getString("url", "http://192.168.1.100:8765")!!)
+    private val _rotorBaseUrl = MutableStateFlow(backendPreferences.readAddress())
     val rotorBaseUrl: StateFlow<String> = _rotorBaseUrl
 
-    private val _connectionIdentity=MutableStateFlow(preferences.getInt("pilot_preset",0).coerceIn(0,3))
+    private val _connectionIdentity=MutableStateFlow(backendPreferences.preset())
     val connectionIdentity: StateFlow<Int> = _connectionIdentity
     private val _rotorToken = MutableStateFlow(com.vrxfusion.remote.unified.connectionIdentities[_connectionIdentity.value].token)
     val rotorToken: StateFlow<String> = _rotorToken
@@ -216,22 +222,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         serverLogs.clear()
         _connectionIdentity.value=index
         _rotorToken.value=com.vrxfusion.remote.unified.connectionIdentities[index].token
-        preferences.edit().putInt("pilot_preset",index).apply() // 仅保存公开预设编号，不落盘用户输入的Token。
+        backendPreferences.savePreset(index)
     }
 
-    fun connectRotor() {
-        viewModelScope.launch {
-            releaseJob?.join()
-            preferences.edit().putString("url", _rotorBaseUrl.value.trim()).apply()
-            flightGateway.connect(_rotorBaseUrl.value,_rotorToken.value,true)
-        }
-    }
+    fun connectRotor() = connectBackend(enableControlAdapter = true)
 
-    fun connectCluster() {
+    fun connectCluster() = connectBackend(enableControlAdapter = false)
+
+    private fun connectBackend(enableControlAdapter: Boolean) {
         viewModelScope.launch {
             releaseJob?.join()
-            preferences.edit().putString("url", _rotorBaseUrl.value.trim()).apply()
-            flightGateway.connect(_rotorBaseUrl.value,_rotorToken.value,false)
+            backendPreferences.saveAddress(_rotorBaseUrl.value)
+            val gateway = flightGateway
+            gateway.connect(_rotorBaseUrl.value, _rotorToken.value, enableControlAdapter)
         }
     }
 
@@ -247,6 +250,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 客户端随 ViewModel 存活：v0.3 控制轮次(epoch)+轮次内序号由客户端绑定维护 */
     private var rotorPyClient: com.vrxfusion.remote.rotorpy.RotorPyClient? = null
+    init {
+        viewModelScope.launch {
+            flightGateway.repository.connected.collect { ok ->
+                if (ok && !_hasConnectedBefore.value) {
+                    _hasConnectedBefore.value = true
+                    backendPreferences.markConnectedBefore()
+                }
+            }
+        }
+    }
     private fun rotorClient(): com.vrxfusion.remote.rotorpy.RotorPyClient {
         if (rotorPyClient == null) {
             rotorPyClient = com.vrxfusion.remote.rotorpy.RotorPyClient(
